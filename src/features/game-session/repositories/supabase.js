@@ -167,6 +167,7 @@ const ROUND_COLUMN_MAP = Object.freeze({
   timeTakenMs: 'time_taken_ms',
   answerData: 'answer_data',
   validationResult: 'validation_result',
+  startedAt: 'started_at',
   answeredAt: 'answered_at',
 })
 
@@ -174,7 +175,8 @@ function roundPatchToColumns(patch) {
   const out = {}
   for (const [domainKey, column] of Object.entries(ROUND_COLUMN_MAP)) {
     if (patch[domainKey] !== undefined) {
-      out[column] = domainKey === 'answeredAt' ? toIso(patch[domainKey]) : patch[domainKey]
+      out[column] =
+        domainKey === 'answeredAt' || domainKey === 'startedAt' ? toIso(patch[domainKey]) : patch[domainKey]
     }
   }
   return out
@@ -270,6 +272,15 @@ export class SupabaseGameSessionRepository {
       .maybeSingle()
     if (error) throw new Error(`findActiveByStudentStream failed: ${error.message}`)
     return data ? rowToGameSession(data) : null
+  }
+
+  async abandonActiveByStudentStream(studentId, streamId) {
+    const { error } = await this.S()
+      .update({ status: 'abandoned' })
+      .eq('student_id', studentId)
+      .eq('stream_id', streamId)
+      .eq('status', 'active')
+    if (error) throw new Error(`abandonActiveByStudentStream failed: ${error.message}`)
   }
 
   async createSession({ sessionCode, studentId, streamId, levelId, seed, selectedQuestionIds, startedAt, metadata = null }) {
@@ -369,6 +380,16 @@ export class SupabaseSessionRoundRepository {
     return data ? rowToSessionRound(data) : null
   }
 
+  async markStarted(roundId, startedAt) {
+    const { data, error } = await this.R()
+      .update({ started_at: toIso(startedAt) })
+      .eq('id', roundId)
+      .select(ROUNDS_SELECT)
+      .maybeSingle()
+    if (error) throw new Error(`markStarted failed: ${error.message}`)
+    return data ? rowToSessionRound(data) : null
+  }
+
   async appendAnswer({ sessionId, roundId, questionId, attemptNumber, answer, validation, wasCorrect, pointsEarned, timeTakenMs }) {
     const { data, error } = await this.client
       .from('student_answers')
@@ -377,7 +398,7 @@ export class SupabaseSessionRoundRepository {
         round_id: roundId,
         question_id: questionId,
         attempt_number: attemptNumber,
-        answer,
+        answer: answer ?? {},
         validation,
         was_correct: wasCorrect,
         points_earned: pointsEarned,
@@ -420,14 +441,29 @@ export class SupabaseStudentRepository {
   }
 
   async findById(id) {
-    const { data, error } = await this.client
+    let res = await this.client
       .from('students')
-      .select('id, initials, full_name, grade, status')
+      .select('id, initials, full_name, grade, status, quiz_profile')
       .eq('id', id)
       .maybeSingle()
+    if (res.error && String(res.error.message).includes('quiz_profile')) {
+      res = await this.client
+        .from('students')
+        .select('id, initials, full_name, grade, status')
+        .eq('id', id)
+        .maybeSingle()
+    }
+    const { data, error } = res
     if (error) throw new Error(`student findById failed: ${error.message}`)
     return data
-      ? { id: data.id, initials: data.initials, fullName: data.full_name, grade: data.grade, status: data.status }
+      ? {
+          id: data.id,
+          initials: data.initials,
+          fullName: data.full_name,
+          grade: data.grade,
+          status: data.status,
+          quizProfile: data.quiz_profile ?? null,
+        }
       : null
   }
 }
@@ -492,17 +528,31 @@ export class SupabaseSettingsRepository {
       'session.questions_per_session',
       'scoring.pass_threshold', // FIX: P2-007
     ]
-    const { data, error } = await this.client
-      .from('game_settings')
-      .select('key, value')
-      .in('key', keys)
-    if (error) throw new Error(`getScoringConfig failed: ${error.message}`)
-    const byKey = new Map((data ?? []).map((s) => [s.key, s.value]))
-    return {
-      hintDeduction: toNumber(byKey.get('scoring.hint_deduction'), 5),
-      attemptDeduction: toNumber(byKey.get('scoring.attempt_deduction'), 10),
-      questionsPerSession: toNumber(byKey.get('session.questions_per_session'), 3),
-      passThreshold: toNumber(byKey.get('scoring.pass_threshold'), 150), // FIX: P2-007
+    const defaults = {
+      hintDeduction: 5,
+      attemptDeduction: 10,
+      questionsPerSession: 3,
+      passThreshold: 150,
+    }
+    try {
+      const { data, error } = await this.client
+        .from('game_settings')
+        .select('key, value')
+        .in('key', keys)
+      if (error) {
+        console?.warn?.(`[STEM QUEST] game_settings fallback (${error.message})`)
+        return defaults
+      }
+      const byKey = new Map((data ?? []).map((s) => [s.key, s.value]))
+      return {
+        hintDeduction: toNumber(byKey.get('scoring.hint_deduction'), 5),
+        attemptDeduction: toNumber(byKey.get('scoring.attempt_deduction'), 10),
+        questionsPerSession: toNumber(byKey.get('session.questions_per_session'), 3),
+        passThreshold: toNumber(byKey.get('scoring.pass_threshold'), 150), // FIX: P2-007
+      }
+    } catch (err) {
+      console?.warn?.(`[STEM QUEST] game_settings exception fallback (${err?.message || err})`)
+      return defaults
     }
   }
 }

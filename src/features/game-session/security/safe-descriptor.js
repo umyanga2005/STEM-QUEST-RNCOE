@@ -46,6 +46,7 @@ export function buildSafeRoundDescriptor({
   level,
   answeredCount,
   totalRounds = 3,
+  quizProfile = null,
 }) {
   const renderDescriptor = activityEngine.render(round.activityType, {
     question: {
@@ -58,7 +59,15 @@ export function buildSafeRoundDescriptor({
 
   const hints = activityEngine.buildHints(round.activityType, question)
 
-  const allowedSeconds = question.timerOverrideSeconds ?? level.defaultTimeSeconds
+  const baseSeconds = question.timerOverrideSeconds ?? level.defaultTimeSeconds
+  const extraTime = Number.isFinite(Number(quizProfile?.extraTimeSeconds))
+    ? Math.max(0, Number(quizProfile.extraTimeSeconds))
+    : 0
+  const untimed = quizProfile?.untimed === true
+  const extraHearts = Number.isFinite(Number(quizProfile?.extraHearts))
+    ? Math.max(0, Number(quizProfile.extraHearts))
+    : 0
+  const allowedSeconds = baseSeconds + extraTime
 
   return Object.freeze({
     sessionId: session.id,
@@ -72,9 +81,15 @@ export function buildSafeRoundDescriptor({
     activity: renderDescriptor,
     hints,
     timer: Object.freeze({
-      mode: 'countdown',
+      mode: untimed ? 'untimed' : 'countdown',
       allowedSeconds,
-      overtimePenaltyPerSecond: level.overtimePenaltyPerSecond,
+      overtimePenaltyPerSecond: untimed ? 0 : level.overtimePenaltyPerSecond,
+      untimed,
+    }),
+    accommodations: Object.freeze({
+      extraTimeSeconds: extraTime,
+      extraHearts,
+      untimed,
     }),
     progress: Object.freeze({
       current: answeredCount + 1,

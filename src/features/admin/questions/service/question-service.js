@@ -43,6 +43,12 @@ import { rowToQuestionDto, questionDtoToRow } from '../repositories/row-mapper.j
 import { collectMediaRefs } from '../security/media.js'
 
 const FORMAT_VERSION = 1
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function maybeUuid(val) {
+  return typeof val === 'string' && UUID_RE.test(val) ? val : null
+}
+
 const ALLOWED_DTO_KEYS = new Set([
   'formatVersion', 'stream', 'level', 'activityType', 'activitySchemaVersion',
   'prompt', 'instructions', 'explanation',
@@ -62,12 +68,18 @@ export class QuestionService {
    * @param {object} [deps.adminActionRepository] - AdminActionRepository contract
    * @param {object} [deps.mediaRepository] - QuestionMediaRepository contract
    */
+  #healthCache = null
+
   constructor({ questionRepository, catalogueRepository, validator, adminActionRepository = null, mediaRepository = null }) {
     this.questionRepository = questionRepository
     this.catalogueRepository = catalogueRepository
     this.validator = validator
     this.adminActionRepository = adminActionRepository
     this.mediaRepository = mediaRepository
+  }
+
+  invalidateHealthCache() {
+    this.#healthCache = null
   }
 
   /** Rejects unknown/forged fields before anything else. */
@@ -166,7 +178,17 @@ export class QuestionService {
   #withAuthoring(meta, admin) {
     const base = meta && typeof meta === 'object' && !Array.isArray(meta) ? { ...meta } : {}
     delete base.review
-    if (admin) base.authoring = { ...(base.authoring ?? {}), createdByAdminId: admin.id }
+    if (admin) {
+      const createdUuid = maybeUuid(admin.id)
+      const authoring = {
+        ...(base.authoring ?? {}),
+        ...(createdUuid ? { createdByAdminId: createdUuid } : {}),
+        ...(!createdUuid && (admin.username || admin.id)
+          ? { authorSource: `staff:${admin.username ?? admin.id}`.slice(0, 120) }
+          : {}),
+      }
+      if (Object.keys(authoring).length > 0) base.authoring = authoring
+    }
     return Object.keys(base).length > 0 ? base : undefined
   }
 
@@ -186,12 +208,21 @@ export class QuestionService {
   /** Records one admin_actions audit row (append-only lifecycle trail). */
   async #recordAction({ admin, action, questionId, details = null }) {
     if (!admin || !this.adminActionRepository) return null
+    const adminUuid = maybeUuid(admin.id)
+    const enrichedDetails =
+      adminUuid || !admin.id
+        ? details
+        : {
+            ...(details && typeof details === 'object' ? details : {}),
+            staffId: admin.id,
+            ...(admin.username ? { staffUsername: admin.username } : {}),
+          }
     return this.adminActionRepository.insert({
-      admin_id: admin.id,
+      admin_id: adminUuid,
       action,
       target_type: 'question',
       target_id: String(questionId),
-      details,
+      details: enrichedDetails,
       created_at: new Date().toISOString(),
     })
   }
@@ -270,7 +301,22 @@ export class QuestionService {
       if (!s) throw questionError.catalogUnknown(`stream "${stream}"`)
       filters.streamId = s.id
     }
-    if (level != null) filters.levelId = Number(level)
+    if (level != null) {
+      const levelNum = Number(level)
+      if (!Number.isFinite(levelNum) || levelNum < 1) {
+        throw questionError.catalogUnknown(`level "${level}"`)
+      }
+      if (filters.streamId != null) {
+        const l = await this.catalogueRepository.findLevelByNumber(filters.streamId, levelNum)
+        if (!l) throw questionError.catalogUnknown(`level ${levelNum} of stream "${stream}"`)
+        filters.levelId = l.id
+      } else if (typeof this.catalogueRepository.findLevelsByNumber === 'function') {
+        const levels = await this.catalogueRepository.findLevelsByNumber(levelNum)
+        filters.levelIds = levels.map((l) => l.id)
+      } else {
+        filters.levelId = levelNum
+      }
+    }
     if (activityType != null) {
       const t = await this.catalogueRepository.findActivityTypeBySlug(activityType)
       if (!t) throw questionError.catalogUnknown(`activityType "${activityType}"`)
@@ -302,6 +348,7 @@ export class QuestionService {
     const row = await this.questionRepository.insert(
       questionDtoToRow(draft, { ...ids, createdAt: now, updatedAt: now })
     )
+    this.invalidateHealthCache()
     await this.#recordAction({ admin, action: 'QUESTION_CREATED', questionId: row.id, details: { version: row.version } })
     return { question: rowToQuestionDto(row, { activitySchemaVersion: this.schemaVersionFor(row) }) }
   }
@@ -331,6 +378,7 @@ export class QuestionService {
       questionDtoToRow(draft, { ...ids, createdAt: existing.created_at, updatedAt: now })
     )
     if (!row) throw questionError.notFound(`id ${id}`)
+    this.invalidateHealthCache()
     await this.#recordAction({ admin, action: 'QUESTION_EDITED', questionId: id, details: { version: row.version } })
     return { question: rowToQuestionDto(row, { activitySchemaVersion: this.schemaVersionFor(row) }) }
   }
@@ -342,7 +390,84 @@ export class QuestionService {
     if (existing.status !== 'draft') {
       throw questionError.statusBlocked(`question ${id} is ${existing.status}`)
     }
-    return { removed: await this.questionRepository.delete(id) }
+    const removed = await this.questionRepository.delete(id)
+    if (removed) this.invalidateHealthCache()
+    return { removed }
+  }
+
+  /** Aggregate pool counts across all questions (cached 15s for free-tier efficiency). */
+  async health({ force = false } = {}) {
+    const now = Date.now()
+    if (!force && this.#healthCache && now - this.#healthCache.ts < 15_000) {
+      return this.#healthCache.value
+    }
+
+    const summary =
+      typeof this.questionRepository.healthSummary === 'function'
+        ? await this.questionRepository.healthSummary()
+        : null
+
+    const byStatus = { published: 0, draft: 0, archived: 0 }
+    const bucketMap = new Map()
+
+    if (summary) {
+      const streamById = new Map(summary.streams.map((s) => [s.id, s]))
+      const levelById = new Map(summary.levels.map((l) => [l.id, l]))
+
+      for (const lvl of summary.levels) {
+        const s = streamById.get(lvl.stream_id)
+        if (!s) continue
+        const key = `${s.slug}:${lvl.number}`
+        bucketMap.set(key, {
+          stream: s.slug,
+          streamName: s.name ?? s.slug,
+          level: lvl.number,
+          published: 0,
+          draft: 0,
+          archived: 0,
+        })
+      }
+
+      for (const r of summary.rows) {
+        const status = r.status === 'published' || r.status === 'draft' || r.status === 'archived' ? r.status : 'draft'
+        byStatus[status] += 1
+        const s = streamById.get(r.stream_id)
+        const l = levelById.get(r.level_id)
+        if (s && l) {
+          const key = `${s.slug}:${l.number}`
+          let bucket = bucketMap.get(key)
+          if (!bucket) {
+            bucket = {
+              stream: s.slug,
+              streamName: s.name ?? s.slug,
+              level: l.number,
+              published: 0,
+              draft: 0,
+              archived: 0,
+            }
+            bucketMap.set(key, bucket)
+          }
+          bucket[status] += 1
+        }
+      }
+    }
+
+    const buckets = Array.from(bucketMap.values()).sort((a, b) =>
+      a.stream === b.stream ? a.level - b.level : a.stream.localeCompare(b.stream)
+    )
+    const lowPoolGroups = buckets
+      .filter((b) => b.published < 3)
+      .map((b) => ({ stream: b.stream, level: b.level, count: b.published }))
+      .sort((a, b) => a.count - b.count || a.stream.localeCompare(b.stream) || a.level - b.level)
+
+    const result = {
+      total: byStatus.published + byStatus.draft + byStatus.archived,
+      byStatus,
+      buckets,
+      lowPoolGroups,
+    }
+    this.#healthCache = { ts: now, value: result }
+    return result
   }
 
   /** Catalogue options for the editor dropdowns. */
@@ -425,7 +550,16 @@ export class QuestionService {
     await this.#assertReleaseReady(existing)
 
     const now = new Date().toISOString()
-    const meta = { ...(existing.meta ?? {}), review: { state: 'pending', submittedAt: now, submittedByAdminId: admin?.id ?? null, version: existing.version } }
+    const submittedUuid = maybeUuid(admin?.id)
+    const meta = {
+      ...(existing.meta ?? {}),
+      review: {
+        state: 'pending',
+        submittedAt: now,
+        ...(submittedUuid ? { submittedByAdminId: submittedUuid } : {}),
+        version: existing.version,
+      },
+    }
     const row = await this.questionRepository.update(id, { meta, updated_at: now })
     await this.#recordAction({ admin, action: 'QUESTION_SUBMITTED', questionId: id, details: { version: row.version } })
     return { question: rowToQuestionDto(row, { activitySchemaVersion: this.schemaVersionFor(row) }) }
@@ -445,9 +579,16 @@ export class QuestionService {
     await this.#assertReleaseReady(existing)
 
     const now = new Date().toISOString()
+    const reviewerUuid = maybeUuid(admin?.id)
     const meta = {
       ...(existing.meta ?? {}),
-      review: { ...review, state: 'approved', reviewerAdminId: admin?.id ?? null, reviewedAt: now, note: note ?? review.note ?? null },
+      review: {
+        ...review,
+        state: 'approved',
+        ...(reviewerUuid ? { reviewerAdminId: reviewerUuid } : {}),
+        reviewedAt: now,
+        note: note ?? review.note ?? null,
+      },
     }
     const row = await this.questionRepository.update(id, { meta, updated_at: now })
     await this.#recordAction({ admin, action: 'QUESTION_APPROVED', questionId: id, details: { version: row.version } })
@@ -470,9 +611,16 @@ export class QuestionService {
     }
 
     const now = new Date().toISOString()
+    const reviewerUuid = maybeUuid(admin?.id)
     const meta = {
       ...(existing.meta ?? {}),
-      review: { ...review, state: 'rejected', reviewerAdminId: admin?.id ?? null, reviewedAt: now, note: note.trim() },
+      review: {
+        ...review,
+        state: 'rejected',
+        ...(reviewerUuid ? { reviewerAdminId: reviewerUuid } : {}),
+        reviewedAt: now,
+        note: note.trim(),
+      },
     }
     const row = await this.questionRepository.update(id, { meta, updated_at: now })
     await this.#recordAction({ admin, action: 'QUESTION_REJECTED', questionId: id, details: { version: row.version, note: note.trim() } })
@@ -513,6 +661,7 @@ export class QuestionService {
         })
       }
     }
+    this.invalidateHealthCache()
     return { question: rowToQuestionDto(row, { activitySchemaVersion: this.schemaVersionFor(row) }) }
   }
 
@@ -525,6 +674,7 @@ export class QuestionService {
     }
     const now = new Date().toISOString()
     const row = await this.questionRepository.update(id, { status: 'archived', updated_at: now })
+    this.invalidateHealthCache()
     await this.#recordAction({ admin, action: 'QUESTION_ARCHIVED', questionId: id, details: { version: row.version } })
     return { question: rowToQuestionDto(row, { activitySchemaVersion: this.schemaVersionFor(row) }) }
   }
@@ -573,7 +723,12 @@ export class QuestionService {
   /** Resolves the schemaVersion const for a row's activity type. */
   schemaVersionFor(row) {
     const slug = row.activity_types?.slug ?? row.activity_type_id
-    return this.validator.engine.getSchemaVersion(slug) ?? '1.0'
+    if (typeof slug !== 'string') return '1.0'
+    try {
+      return this.validator?.engine?.getSchemaVersion?.(slug) ?? '1.0'
+    } catch {
+      return '1.0'
+    }
   }
 }
 

@@ -40,11 +40,18 @@ export const gameStudentClient = Object.freeze({
   getCurrentRound({ token, sessionId }) {
     return request(`/session/${encodeURIComponent(sessionId)}/current`, { token })
   },
-  submitRound({ token, sessionId, roundId, response, interactionMetrics }) {
+  startRound({ token, sessionId, roundId }) {
+    return request(`/session/${encodeURIComponent(sessionId)}/rounds/${encodeURIComponent(roundId)}/start`, {
+      method: 'POST',
+      token,
+    })
+  },
+  submitRound({ token, sessionId, roundId, response, interactionMetrics, timedOut }) {
+    const json = timedOut === true ? { response, interactionMetrics, timedOut: true } : { response, interactionMetrics }
     return request(`/session/${encodeURIComponent(sessionId)}/rounds/${encodeURIComponent(roundId)}/submit`, {
       method: 'POST',
       token,
-      json: { response, interactionMetrics },
+      json,
     })
   },
   finishSession({ token, sessionId }) {

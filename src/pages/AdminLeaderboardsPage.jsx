@@ -17,35 +17,35 @@ export default function AdminLeaderboardsPage() {
     <section className="adm-panel aq-page">
       <div className="aq-page__top">
         <div>
-          <h3>Live Leaderboards &amp; Ranks</h3>
-          <p className="adm-subtitle">Monitor live student rankings across Science, Technology, Engineering, and Mathematics.</p>
+          <h3>Exhibition Leaderboards &amp; Ranks</h3>
+          <p className="adm-subtitle">Monitor student rankings across Science, Technology, Engineering, and Mathematics.</p>
         </div>
-        <Link className="aq-btn aq-btn--primary" to="/leaderboards" target="_blank">
-          View Public Board ↗
-        </Link>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="aq-btn aq-btn--ghost" onClick={() => refetch()}>
+            ↺ Refresh
+          </button>
+          <Link className="aq-btn aq-btn--primary" to="/leaderboards" target="_blank">
+            View Public Board ↗
+          </Link>
+        </div>
       </div>
 
       <div className="adm-section-box">
-        <h4>Realtime Channel Status</h4>
-        <p className="adm-text-muted">
-          Supabase Realtime is configured and listening for student score updates on channel <code>leaderboard-live</code>.
+        <h4>Supabase Free-Plan Query Mode</h4>
+        <p className="adm-text-muted" style={{ margin: 0 }}>
+          Overview reads use a 15-second server cache and on-demand refresh instead of background polling or persistent WebSocket connections.
         </p>
       </div>
 
       {isError ? (
         <div className="aq-error" role="alert">
-          <div>
-            ⚠️ {error?.message?.toLowerCase().includes('jwt')
-              ? 'Your admin security token has expired (JWT expired). Please sign out and sign back in to renew your session.'
-              : `We couldn't load leaderboard data. ${error?.message ?? 'Unknown error'}`}
-          </div>
+          <div>⚠️ {error?.message ?? 'Could not load leaderboard data.'}</div>
           <button type="button" className="aq-btn aq-btn--ghost" onClick={() => refetch()}>
             Try again
           </button>
         </div>
       ) : null}
 
-      {/* Stream Summary Cards */}
       <div className="adm-grid-4">
         {(isLoading ? Array.from({ length: 4 }) : byStream).map((s, i) => (
           <div key={s?.id ?? i} className="adm-stat-card">
@@ -66,7 +66,6 @@ export default function AdminLeaderboardsPage() {
         ))}
       </div>
 
-      {/* Top 10 Table */}
       <div className="adm-section-box">
         <h4>Top 10 — All Streams</h4>
         <div className="adm-table-wrap">

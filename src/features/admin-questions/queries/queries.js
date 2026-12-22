@@ -1,14 +1,13 @@
 /**
- * Admin Question Builder — TanStack Query hooks (Task 5.10).
+ * Admin Question Builder — TanStack Query hooks (Task 5.10 + v2.0.0).
  *
- * Every query/mutation carries the admin access token (read from
- * `adminSessionStorage`) and re-validates against `/api/admin/me` on the
- * server for each call. Mutations invalidate the list + detail cache so the
- * table and editor stay coherent. Token is captured once per mount, matching
- * the admin-auth snapshot pattern.
+ * Works seamlessly with both HttpOnly staff cookies and Supabase Auth tokens.
+ * Background polling (`refetchInterval`) is disabled to protect Supabase free-tier
+ * connection/egress budgets.
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useAdminAuthOptional } from '../../admin-auth/auth/admin-auth-context.js'
 import { questionApiClient, tokenFor } from '../client/client.js'
 
 const KEYS = { list: ['admin', 'questions'], catalogue: ['admin', 'questions', 'catalogue'] }
@@ -16,146 +15,159 @@ const KEYS = { list: ['admin', 'questions'], catalogue: ['admin', 'questions', '
 const questionKey = (filters) => ['admin', 'questions', 'list', JSON.stringify(filters ?? {})]
 
 export function useQuestionList(filters = {}, { enabled = true } = {}) {
+  const { status } = useAdminAuthOptional() ?? {}
   const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
   return useQuery({
     queryKey: questionKey(filters),
-    queryFn: () => questionApiClient.list(token, filters),
-    enabled: enabled && Boolean(token),
+    queryFn: () => questionApiClient.list(tokenFor() ?? token, filters),
+    enabled: enabled && isAuthed,
     retry: 1,
     staleTime: 30 * 1000,
-    refetchInterval: 20 * 1000,
+    refetchInterval: false,
   })
 }
 
 export function useQuestionDetail(id, { enabled = true } = {}) {
+  const { status } = useAdminAuthOptional() ?? {}
   const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
   return useQuery({
     queryKey: ['admin', 'questions', 'detail', String(id)],
-    queryFn: () => questionApiClient.getById(token, id),
-    enabled: enabled && Boolean(token) && id != null,
+    queryFn: () => questionApiClient.getById(tokenFor() ?? token, id),
+    enabled: enabled && isAuthed && id != null,
     retry: 1,
     staleTime: 10 * 1000,
   })
 }
 
 export function useQuestionCatalogue() {
+  const { status } = useAdminAuthOptional() ?? {}
   const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
   return useQuery({
     queryKey: KEYS.catalogue,
-    queryFn: () => questionApiClient.catalogue(token),
-    enabled: Boolean(token),
+    queryFn: () => questionApiClient.catalogue(tokenFor() ?? token),
+    enabled: isAuthed,
     staleTime: Infinity,
+  })
+}
+
+export function useQuestionHealth({ enabled = true } = {}) {
+  const { status } = useAdminAuthOptional() ?? {}
+  const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
+  return useQuery({
+    queryKey: ['admin', 'questions', 'health'],
+    queryFn: () => questionApiClient.health(tokenFor() ?? token),
+    enabled: enabled && isAuthed,
+    retry: 1,
+    staleTime: 30 * 1000,
+    refetchInterval: false,
   })
 }
 
 export function useCreateQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (draft) => questionApiClient.create(token, draft),
+    mutationFn: (draft) => questionApiClient.create(tokenFor(), draft),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
   })
 }
 
 export function useUpdateQuestion(id) {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (draft) => questionApiClient.update(token, id, draft),
+    mutationFn: (draft) => questionApiClient.update(tokenFor(), id, draft),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
   })
 }
 
 export function useDeleteQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (id) => questionApiClient.remove(token, id),
+    mutationFn: (id) => questionApiClient.remove(tokenFor(), id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] }),
   })
 }
 
-// -- review + release lifecycle (Task 5.13) ------------------------------------
-
 const reviewKey = (filters) => ['admin', 'questions', 'review', JSON.stringify(filters ?? {})]
 
 export function useReviewQueue(filters = {}, { enabled = true } = {}) {
+  const { status } = useAdminAuthOptional() ?? {}
   const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
   return useQuery({
     queryKey: reviewKey(filters),
-    queryFn: () => questionApiClient.reviewQueue(token, filters),
-    enabled: enabled && Boolean(token),
+    queryFn: () => questionApiClient.reviewQueue(tokenFor() ?? token, filters),
+    enabled: enabled && isAuthed,
     retry: 1,
     staleTime: 15 * 1000,
+    refetchInterval: false,
   })
 }
 
 export function useQuestionAudit(id, { enabled = true } = {}) {
+  const { status } = useAdminAuthOptional() ?? {}
   const token = tokenFor()
+  const isAuthed = status === 'authenticated' || Boolean(token)
   return useQuery({
     queryKey: ['admin', 'questions', 'audit', String(id)],
-    queryFn: () => questionApiClient.audit(token, id),
-    enabled: enabled && Boolean(token) && id != null,
+    queryFn: () => questionApiClient.audit(tokenFor() ?? token, id),
+    enabled: enabled && isAuthed && id != null,
     retry: 1,
     staleTime: 30 * 1000,
   })
 }
 
-/** Invalidates every question surface so a transition is reflected everywhere. */
 function invalidateAll(queryClient) {
   queryClient.invalidateQueries({ queryKey: ['admin', 'questions'] })
 }
 
 export function useSubmitForReview() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (id) => questionApiClient.submit(token, id),
+    mutationFn: (id) => questionApiClient.submit(tokenFor(), id),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
 
 export function useApproveQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: ({ id, note }) => questionApiClient.approve(token, id, note),
+    mutationFn: ({ id, note }) => questionApiClient.approve(tokenFor(), id, note),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
 
 export function useRejectQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: ({ id, note }) => questionApiClient.reject(token, id, note),
+    mutationFn: ({ id, note }) => questionApiClient.reject(tokenFor(), id, note),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
 
 export function usePublishQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (id) => questionApiClient.publish(token, id),
+    mutationFn: (id) => questionApiClient.publish(tokenFor(), id),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
 
 export function useArchiveQuestion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (id) => questionApiClient.archive(token, id),
+    mutationFn: (id) => questionApiClient.archive(tokenFor(), id),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
 
 export function useCreateQuestionVersion() {
   const queryClient = useQueryClient()
-  const token = tokenFor()
   return useMutation({
-    mutationFn: (id) => questionApiClient.createVersion(token, id),
+    mutationFn: (id) => questionApiClient.createVersion(tokenFor(), id),
     onSuccess: () => invalidateAll(queryClient),
   })
 }
@@ -164,6 +176,7 @@ export default {
   useQuestionList,
   useQuestionDetail,
   useQuestionCatalogue,
+  useQuestionHealth,
   useCreateQuestion,
   useUpdateQuestion,
   useDeleteQuestion,

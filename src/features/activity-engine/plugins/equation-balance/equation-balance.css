@@ -1,0 +1,272 @@
+.equation-balance-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.equation-balance-prompt {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.equation-balance-instructions {
+  font-size: 0.88rem;
+  opacity: 0.72;
+}
+
+.equation-balance-scale-card {
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 1.5px solid rgba(56, 189, 248, 0.28);
+  background: rgba(8, 18, 36, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.equation-balance-scale-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.equation-balance-state {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.equation-balance-state.balanced {
+  color: #34d399;
+}
+
+.equation-balance-state.unbalanced {
+  color: #fbbf24;
+}
+
+.equation-balance-beam-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+.equation-balance-beam-svg g {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.equation-balance-formula-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.equation-balance-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.equation-balance-term-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.equation-balance-op,
+.equation-balance-arrow {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.equation-balance-term {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.equation-balance-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.equation-balance-step-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.14);
+  color: #e0f2fe;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.equation-balance-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.equation-balance-coeff {
+  min-width: 1.9rem;
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #38bdf8;
+}
+
+.equation-balance-formula {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: #f8fafc;
+  padding-right: 0.25rem;
+}
+
+.equation-balance-ledger {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.equation-balance-atom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.equation-balance-atom.ok {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+}
+
+.equation-balance-atom.diff {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+}
+
+.equation-balance-controls {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.equation-balance-submit {
+  margin-left: auto;
+  min-height: 48px;
+  padding: 0.7rem 1.75rem;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #071021;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.96rem;
+  cursor: pointer;
+}
+
+.equation-balance-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.equation-balance-hint-btn,
+.equation-balance-reset-btn {
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.equation-balance-hint-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.equation-balance-hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.equation-balance-hint {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 0.92rem;
+  color: #bae6fd;
+}
+
+.equation-balance-hint-level {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #38bdf8;
+}
+
+.equation-balance-sr-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .equation-balance-submit {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .equation-balance-beam-svg g {
+    transition: none;
+  }
+}

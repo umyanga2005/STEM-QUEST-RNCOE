@@ -21,8 +21,8 @@ export function useStartSession(token) {
 export function useSubmitRound(token) {
   return useMutation({
     mutationKey: ['game', 'submit', token ?? 'none'],
-    mutationFn: ({ sessionId, roundId, response, interactionMetrics }) =>
-      gameStudentClient.submitRound({ token, sessionId, roundId, response, interactionMetrics }),
+    mutationFn: ({ sessionId, roundId, response, interactionMetrics, timedOut }) =>
+      gameStudentClient.submitRound({ token, sessionId, roundId, response, interactionMetrics, timedOut }),
   })
 }
 
@@ -40,6 +40,13 @@ export function useAbandonSession(token) {
   })
 }
 
+export function useStartRound(token) {
+  return useMutation({
+    mutationKey: ['game', 'start-round', token ?? 'none'],
+    mutationFn: ({ sessionId, roundId }) => gameStudentClient.startRound({ token, sessionId, roundId }),
+  })
+}
+
 export function useCurrentRound(token, sessionId) {
   return useQuery({
     queryKey: ['game', 'current', token ?? 'none', sessionId ?? 'none'],
@@ -52,6 +59,7 @@ export function useCurrentRound(token, sessionId) {
 
 export default {
   useStartSession,
+  useStartRound,
   useSubmitRound,
   useFinishSession,
   useAbandonSession,

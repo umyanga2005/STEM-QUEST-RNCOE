@@ -36,6 +36,8 @@ import { AchievementsService } from '../../achievements/service/achievements-ser
 import { createAdminApi } from '../../admin/api/server.js'
 import { createSupabaseAdminRepositories } from '../../admin/repositories/supabase.js'
 import { AdminService } from '../../admin/service/admin-service.js'
+import { StaffAuthService, SupabaseStaffStore } from '../../admin/auth/staff-auth-service.js'
+import { AdminConsoleService } from '../../admin/service/admin-console-service.js'
 import { createSupabaseQuestionRepositories } from '../../admin/questions/repositories/supabase.js'
 import { QuestionService } from '../../admin/questions/service/question-service.js'
 import { QuestionMediaService } from '../../admin/questions/service/media-service.js'
@@ -49,7 +51,7 @@ import { createStackedApp } from './dev-server.js'
  * @returns {Promise<{ app: object, gameService: object, studentService: object,
  *   missionService: object, gameRepos: object, studentRepos: object, missionRepos: object }>}
  */
-export async function createProductionApi({ client } = {}) {
+export async function createProductionApi({ client, runtimeInfo = null } = {}) {
   const { getSupabaseServerClient } = await import('../repositories/supabase-client.js')
   const resolved = client ?? (await getSupabaseServerClient())
 
@@ -74,13 +76,22 @@ export async function createProductionApi({ client } = {}) {
     streamRepository: missionRepos.streamRepository,
   })
 
-  // Admin console (Task 5.9): Supabase Auth access tokens are validated with
-  // the SAME service-role client (`auth.getUser`), then authorized against
-  // the existing `public.admins` table. No student session ever validates.
+  // Admin console (Task 5.9 + v2.0.0): supports BOTH Supabase Auth JWTs and
+  // built-in exhibition role logins stored via SupabaseStaffStore.
   const adminRepos = createSupabaseAdminRepositories({ client: resolved })
+  const staffAuthService = new StaffAuthService({
+    store: new SupabaseStaffStore({ client: resolved }),
+    supabaseAuthAvailable: Boolean(process.env.VITE_SUPABASE_URL && process.env.VITE_SUPABASE_ANON_KEY),
+  })
+  const consoleService = new AdminConsoleService({
+    mode: 'supabase',
+    supabaseClient: resolved,
+    runtimeInfo,
+  })
   const adminService = new AdminService({
     adminRepository: adminRepos.adminRepository,
     supabaseClient: resolved,
+    staffAuthService,
   })
 
   // Question Builder (Task 5.10): writes through the service role (no admin
@@ -117,13 +128,19 @@ export async function createProductionApi({ client } = {}) {
     streamRepository: missionRepos.streamRepository,
   })
 
-  const gameApp = createGameApi({ service: gameService })
+  const gameApp = createGameApi({ service: gameService, runtimeInfo })
   const studentApp = createStudentApi({ service: studentService, progressionService: profileProgressionService })
   const studentGameApp = createStudentGameApi({ studentService, gameService })
   const missionApp = createMissionApi({ studentService, missionService })
   const leaderboardApp = createLeaderboardApi({ studentService, leaderboardService })
   const achievementsApp = createAchievementsApi({ studentService, achievementsService })
-  const adminApp = createAdminApi({ adminService, questionService, mediaService })
+  const adminApp = createAdminApi({
+    adminService,
+    questionService,
+    mediaService,
+    staffAuthService,
+    consoleService,
+  })
 
   return {
     app: createStackedApp({ gameApp, studentApp, studentGameApp, missionApp, leaderboardApp, achievementsApp, adminApp }),
@@ -133,6 +150,8 @@ export async function createProductionApi({ client } = {}) {
     leaderboardService,
     achievementsService,
     adminService,
+    staffAuthService,
+    consoleService,
     questionService,
     mediaService,
     gameRepos,

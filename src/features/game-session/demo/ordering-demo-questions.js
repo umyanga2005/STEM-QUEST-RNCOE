@@ -38,9 +38,23 @@ function orderingQuestion(id, { prompt, instructions, payload, correctAnswer, hi
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoOrderingQuestions() {
-  return []
+  return [
+    orderingQuestion(201, {
+      prompt: 'Order the stages of plant growth from start to finish.',
+      instructions: 'Arrange the items from earliest stage to latest.',
+      payload: grade6to7Payload,
+      correctAnswer: grade6to7Answer,
+      hints: [{ level: 1, text: 'A seed germinates into a sprout before flowering.' }],
+    }),
+    orderingQuestion(202, {
+      prompt: 'Arrange the steps of the scientific method in sequence.',
+      instructions: 'Place the remaining steps after the anchored Hypothesis.',
+      payload: grade9to11Payload,
+      correctAnswer: grade9to11Answer,
+      hints: [{ level: 1, text: 'Test a hypothesis with an experiment before analyzing data.' }],
+    }),
+  ]
 }
 
 export default { demoOrderingQuestions }

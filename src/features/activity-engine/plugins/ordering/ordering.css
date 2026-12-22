@@ -65,7 +65,7 @@
               border-color 200ms ease;
   box-shadow: 0 4px 14px rgba(0,0,0,0.35);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
 }
 
@@ -268,4 +268,32 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ordering-item, .ordering-slot { transition: none; animation: none; }
+}
+
+@media (max-width: 640px) {
+  .ordering-slot,
+  .ordering-item {
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.92rem;
+  }
+
+  .ordering-slot-controls,
+  .ordering-item__controls {
+    flex-direction: row;
+    gap: 0.35rem;
+  }
+
+  .ordering-move,
+  .ordering-move-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 1.05rem;
+  }
+
+  .ordering-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
 }

@@ -1,5 +1,180 @@
-import { src } from "./helpers.mjs"
+/**
+ * Content Bank — Technology, Level 5 (v2.0.0 RNCOE Exhibition Edition).
+ */
+import { src, dragDrop, matching, ordering, sorting, fillComplete, numberLogic, scenario } from './helpers.mjs'
 
-const S = { level: 5, ...src("technology") }
+const S = { level: 5, ...src('technology') }
 
-export default []
+export default [
+  dragDrop({
+    items: [
+      { id: 'i1', label: 'HTTPS / TLS' },
+      { id: 'i2', label: 'DNS' },
+      { id: 'i3', label: 'Firewall' },
+      { id: 'i4', label: 'API Gateway' },
+    ],
+    zones: [
+      { id: 'z1', label: 'Encrypts web traffic in transit' },
+      { id: 'z2', label: 'Resolves domain names to IPs' },
+      { id: 'z3', label: 'Filters unauthorized network packets' },
+      { id: 'z4', label: 'Routes and rate-limits service requests' },
+    ],
+    mappings: [
+      { itemId: 'i1', zoneId: 'z1' },
+      { itemId: 'i2', zoneId: 'z2' },
+      { itemId: 'i3', zoneId: 'z3' },
+      { itemId: 'i4', zoneId: 'z4' },
+    ],
+    prompt: 'Drag each web architecture component to its network responsibility.',
+    explanation: 'TLS encrypts transport, DNS maps hostnames to IP addresses, firewalls filter traffic, and API gateways coordinate service calls.',
+    objective: 'Identify core internet security and routing layers.',
+    topic: 'networking',
+    subtopic: 'internet-protocols',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'DNS acts like the internet’s phonebook.' }],
+    ...S,
+  }),
+
+  matching({
+    leftItems: [
+      { id: 'l1', text: 'RAM' },
+      { id: 'l2', text: 'SSD' },
+      { id: 'l3', text: 'CPU Cache' },
+      { id: 'l4', text: 'GPU' },
+    ],
+    rightItems: [
+      { id: 'r1', text: 'Fast volatile working memory' },
+      { id: 'r2', text: 'Non-volatile solid-state storage' },
+      { id: 'r3', text: 'Ultra-fast on-chip instruction memory' },
+      { id: 'r4', text: 'Parallel processor for graphics & AI' },
+    ],
+    pairs: [
+      { leftId: 'l1', rightId: 'r1' },
+      { leftId: 'l2', rightId: 'r2' },
+      { leftId: 'l3', rightId: 'r3' },
+      { leftId: 'l4', rightId: 'r4' },
+    ],
+    prompt: 'Match each computer hardware unit to its computing role.',
+    explanation: 'CPU cache and RAM hold active data temporarily, SSDs store files persistently, and GPUs accelerate parallel math.',
+    objective: 'Compare memory hierarchy and compute accelerators.',
+    topic: 'hardware',
+    subtopic: 'architecture',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Volatile memory clears when power is turned off.' }],
+    ...S,
+  }),
+
+  ordering({
+    items: [
+      { id: 'o1', label: 'Write & test feature code locally' },
+      { id: 'o2', label: 'Commit & push changes to Git branch' },
+      { id: 'o3', label: 'Run automated CI tests & build' },
+      { id: 'o4', label: 'Deploy verified release to production' },
+    ],
+    order: ['o1', 'o2', 'o3', 'o4'],
+    prompt: 'Order the modern software delivery pipeline from development to release.',
+    explanation: 'Developers test locally, push to version control, verify with automated CI checks, and deploy passing builds.',
+    objective: 'Sequence a CI/CD software deployment lifecycle.',
+    topic: 'software',
+    subtopic: 'devops',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Automated CI checks happen after pushing code and before live deployment.' }],
+    ...S,
+  }),
+
+  sorting({
+    items: [
+      { id: 'i1', label: 'Multi-factor authentication (MFA)' },
+      { id: 'i2', label: 'Reusing the same password everywhere' },
+      { id: 'i3', label: 'Hashing passwords with salt' },
+      { id: 'i4', label: 'Clicking unknown email attachments' },
+      { id: 'i5', label: 'Keeping security patches updated' },
+    ],
+    categories: [
+      { id: 'c_safe', label: 'Secure Practice' },
+      { id: 'c_risk', label: 'Security Risk' },
+    ],
+    assignments: [
+      { itemId: 'i1', categoryId: 'c_safe' },
+      { itemId: 'i2', categoryId: 'c_risk' },
+      { itemId: 'i3', categoryId: 'c_safe' },
+      { itemId: 'i4', categoryId: 'c_risk' },
+      { itemId: 'i5', categoryId: 'c_safe' },
+    ],
+    prompt: 'Sort each digital habit into Secure Practice or Security Risk.',
+    explanation: 'MFA, salted hashing, and timely updates protect systems; password reuse and untrusted attachments invite breaches.',
+    objective: 'Evaluate everyday and backend cybersecurity hygiene.',
+    topic: 'cybersecurity',
+    subtopic: 'defense',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Ask whether each action increases or reduces attack surface.' }],
+    ...S,
+  }),
+
+  numberLogic({
+    problem: 'What is the decimal value of the 8-bit binary number 00101101?',
+    answerFormat: 'integer',
+    answer: { type: 'exact', value: 45 },
+    prompt: 'Convert the binary byte 00101101 into a base-10 integer.',
+    explanation: '00101101₂ = 32 + 8 + 4 + 1 = 45.',
+    objective: 'Convert 8-bit binary values to decimal.',
+    topic: 'computing',
+    subtopic: 'binary-data',
+    difficulty: 4,
+    gradeMin: 9,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Add powers of 2 where bit = 1: 2⁵ + 2³ + 2² + 2⁰.' }],
+    ...S,
+  }),
+
+  fillComplete({
+    template: 'In relational databases, a ___ uniquely identifies every row in a table.',
+    blanks: [{ id: 'b1', type: 'text', label: 'key name', maxLength: 16 }],
+    answers: [{ blankId: 'b1', type: 'text', accepted: ['primary key'] }],
+    prompt: 'Complete the database term for the unique row identifier.',
+    explanation: 'A primary key enforces uniqueness and non-null identity for every record in a SQL table.',
+    objective: 'Identify relational database keys.',
+    topic: 'databases',
+    subtopic: 'relational',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Two words: ____ key.' }],
+    ...S,
+  }),
+
+  scenario({
+    scenarioText: 'Your school kiosk app runs on a free cloud database tier and suddenly starts hitting connection and read-quota warnings during the busy exhibition afternoon.',
+    entryDecision: 'd1',
+    decisions: [
+      {
+        id: 'd1',
+        text: 'What is the fastest safe fix without losing live student scores?',
+        options: [
+          { id: 'opt_cache', text: 'Stop background 5-second polling and add short server-side caching', nextDecision: null, outcomeText: 'Eliminating aggressive polling and caching aggregate reads drops database load by over 80%.' },
+          { id: 'opt_delete', text: 'Delete student records every 10 minutes', nextDecision: null, outcomeText: 'Deleting student records destroys exhibition scores and certificates.' },
+          { id: 'opt_open', text: 'Disable all authentication checks', nextDecision: null, outcomeText: 'Disabling auth opens the database to unauthorized writes.' },
+        ],
+      },
+    ],
+    optimalPath: [{ decisionId: 'd1', optionId: 'opt_cache' }],
+    prompt: 'Choose the best engineering action to protect your free-tier database quota.',
+    explanation: 'Removing aggressive polling and caching read-heavy dashboards keeps quotas safe while preserving real-time gameplay.',
+    objective: 'Optimize cloud database usage under free-tier limits.',
+    topic: 'software',
+    subtopic: 'scalability',
+    difficulty: 4,
+    gradeMin: 9,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Reduce unnecessary repeated read queries first.' }],
+    ...S,
+  }),
+]

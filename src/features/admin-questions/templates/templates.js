@@ -15,6 +15,8 @@ export const QUESTION_ACTIVITY_LABELS = {
   sorting: 'Sorting',
   'fill-complete': 'Fill the Blanks',
   'find-word': 'Find the Word',
+  'diagram-label': 'Diagram Label',
+  'equation-balance': 'Equation Balance',
   pattern: 'Pattern',
   memory: 'Memory',
   'scenario-challenge': 'Scenario Challenge',
@@ -126,6 +128,36 @@ const templates = {
     words: [
       { id: 'word_1', label: 'ATOM' },
       { id: 'word_2', label: 'CELL' },
+    ],
+    allowRetry: true,
+  },
+
+  'diagram-label': {
+    schemaVersion: '1.0',
+    diagramId: 'plant-cell',
+    diagramTitle: 'Plant Cell Cross-Section',
+    hotspots: [
+      { id: 'hs_1', x: 31, y: 43, clue: 'Controls genetic material' },
+      { id: 'hs_2', x: 63, y: 50, clue: 'Stores water and turgor pressure' },
+    ],
+    labels: [
+      { id: 'lbl_1', text: 'Nucleus' },
+      { id: 'lbl_2', text: 'Central Vacuole' },
+      { id: 'lbl_3', text: 'Ribosome' },
+    ],
+    allowRetry: true,
+  },
+
+  'equation-balance': {
+    schemaVersion: '1.0',
+    mode: 'chemistry',
+    equationTitle: 'Synthesis of Water',
+    minCoefficient: 1,
+    maxCoefficient: 10,
+    terms: [
+      { id: 'term_1', side: 'left', formula: 'H₂', atoms: { H: 2 } },
+      { id: 'term_2', side: 'left', formula: 'O₂', atoms: { O: 2 } },
+      { id: 'term_3', side: 'right', formula: 'H₂O', atoms: { H: 2, O: 1 } },
     ],
     allowRetry: true,
   },

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stem-quest.dev/schemas/activities/equation-balance/correct-answer.schema.json",
+  "$comment": "STEM QUEST Equation Balance correct answer (v2.1). Server-only. Expected integer coefficient per authored term.",
+  "type": "object",
+  "required": ["coefficients"],
+  "properties": {
+    "coefficients": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["termId", "value"],
+        "properties": {
+          "termId": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" },
+          "value": { "type": "integer", "minimum": 0, "maximum": 20 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "acceptMultiples": { "type": "boolean", "default": false }
+  },
+  "additionalProperties": false
+}

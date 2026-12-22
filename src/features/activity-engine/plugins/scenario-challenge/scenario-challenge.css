@@ -385,3 +385,22 @@
     animation: none; transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .scenario-decision,
+  .scenario-consequence,
+  .scenario-outcome {
+    padding: 1rem;
+  }
+
+  .scenario-option {
+    padding: 0.85rem 2.2rem 0.85rem 1rem;
+    font-size: 0.92rem;
+  }
+
+  .scenario-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
+}

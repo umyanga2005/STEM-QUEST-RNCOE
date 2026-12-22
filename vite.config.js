@@ -4,40 +4,43 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 function apiDevServerPlugin() {
-  let appPromise = null
+  const managers = new Map()
+  const attachMiddleware = (server, mode) => {
+    const resolvedMode = mode || 'development'
+    if (!managers.has(resolvedMode)) {
+      managers.set(resolvedMode, null)
+    }
+    server.middlewares.use(async (req, res, next) => {
+      if (req.url && req.url.startsWith('/api') && !process.env.VITE_API_PORT) {
+        try {
+          const env = loadEnv(resolvedMode, process.cwd(), '')
+          for (const [k, v] of Object.entries(env)) {
+            if (v !== '' && (process.env[k] === undefined || process.env[k] === '')) {
+              process.env[k] = v
+            }
+          }
+          if (!managers.get(resolvedMode)) {
+            const { createRuntimeApiManager } = await import('./src/features/game-session/api/runtime-api.js')
+            managers.set(resolvedMode, createRuntimeApiManager({ cwd: process.cwd(), mode: resolvedMode }))
+          }
+          const manager = managers.get(resolvedMode)
+          const { app } = await manager.resolve()
+          const { handle } = await import('./src/features/game-session/api/dev-server.js')
+          return handle(app, req, res)
+        } catch (err) {
+          console.error('API dev middleware error:', err)
+        }
+      }
+      next()
+    })
+  }
   return {
     name: 'stem-quest-api-dev-server',
     configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        if (req.url && req.url.startsWith('/api') && !process.env.VITE_API_PORT) {
-          try {
-            const env = loadEnv(server.config.mode || 'development', process.cwd(), '')
-            Object.assign(process.env, env)
-
-            if (!appPromise) {
-              const hasSupabase = Boolean(
-                (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) &&
-                (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)
-              )
-              if (hasSupabase) {
-                console.log('[STEM QUEST] Connecting API directly to Supabase production database...')
-                const { createProductionApi } = await import('./src/features/game-session/api/production-server.js')
-                appPromise = createProductionApi().then((res) => res.app)
-              } else {
-                console.log('[STEM QUEST] No Supabase credentials found, running fallback dev server...')
-                const { createDemoApi } = await import('./src/features/game-session/api/dev-server.js')
-                appPromise = Promise.resolve(createDemoApi().app)
-              }
-            }
-            const app = await appPromise
-            const { handle } = await import('./src/features/game-session/api/dev-server.js')
-            return handle(app, req, res)
-          } catch (err) {
-            console.error('API dev middleware error:', err)
-          }
-        }
-        next()
-      })
+      attachMiddleware(server, server.config.mode || 'development')
+    },
+    configurePreviewServer(server) {
+      attachMiddleware(server, 'production')
     },
   }
 }

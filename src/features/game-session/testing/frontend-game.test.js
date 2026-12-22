@@ -35,6 +35,9 @@ import { demoPatternQuestions } from '../demo/pattern-demo-questions.js'
 import { demoMemoryQuestions } from '../demo/memory-demo-questions.js'
 import { demoScenarioQuestions } from '../demo/scenario-demo-questions.js'
 import { demoNumberLogicQuestions } from '../demo/number-logic-demo-questions.js'
+import { demoFindWordQuestions } from '../demo/find-word-demo-questions.js'
+import { demoDiagramLabelQuestions } from '../demo/diagram-label-demo-questions.js'
+import { demoEquationBalanceQuestions } from '../demo/equation-balance-demo-questions.js'
 
 // ---------------------------------------------------------------------------
 // API client — browser fetch contract for the student game endpoints
@@ -127,12 +130,25 @@ async function loadGameModules() {
   return { vite, registry, renderer }
 }
 
-test('registry covers exactly the ten approved activity types', async () => {
+test('registry covers all 12 approved activity types', async () => {
   const { vite, registry } = await loadGameModules()
   try {
     assert.deepEqual(
       [...registry.ACTIVITY_TYPES].sort(),
-      ['drag-drop', 'fill-complete', 'find-word', 'matching', 'memory', 'number-logic', 'ordering', 'pattern', 'scenario-challenge', 'sorting'].sort()
+      [
+        'diagram-label',
+        'drag-drop',
+        'equation-balance',
+        'fill-complete',
+        'find-word',
+        'matching',
+        'memory',
+        'number-logic',
+        'ordering',
+        'pattern',
+        'scenario-challenge',
+        'sorting',
+      ].sort()
     )
     for (const type of registry.ACTIVITY_TYPES) {
       assert.equal(typeof registry.ACTIVITY_RENDERERS[type], 'function', `${type} has a renderer`)
@@ -155,12 +171,15 @@ function demoStoreWithAllTen() {
     ...demoPatternQuestions(),
     ...demoMemoryQuestions(),
     ...demoScenarioQuestions(),
-    ...demoNumberLogicQuestions()
+    ...demoNumberLogicQuestions(),
+    ...demoFindWordQuestions(),
+    ...demoDiagramLabelQuestions(),
+    ...demoEquationBalanceQuestions()
   )
   return store
 }
 
-test('every one of the ten activity types renders through the real engine descriptor', async () => {
+test('every one of the 12 activity types renders through the real engine descriptor', async () => {
   const { vite, registry, renderer } = await loadGameModules()
   const RoundActivity = renderer.RoundActivity
   const store = demoStoreWithAllTen()

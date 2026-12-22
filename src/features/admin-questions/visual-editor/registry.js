@@ -18,6 +18,8 @@ import OrderingForm from './ordering-form.jsx'
 import SortingForm from './sorting-form.jsx'
 import FillCompleteForm from './fill-complete-form.jsx'
 import FindWordForm from './find-word-form.jsx'
+import DiagramLabelForm from './diagram-label-form.jsx'
+import EquationBalanceForm from './equation-balance-form.jsx'
 import PatternForm from './pattern-form.jsx'
 import MemoryForm from './memory-form.jsx'
 import ScenarioChallengeForm from './scenario-challenge-form.jsx'
@@ -29,6 +31,8 @@ import { validateSequence } from '../../activity-engine/plugins/ordering/plugin.
 import { validateAssignments } from '../../activity-engine/plugins/sorting/plugin.js'
 import { validateBlankAnswers } from '../../activity-engine/plugins/fill-complete/plugin.js'
 import { validateFindWordAnswer } from '../../activity-engine/plugins/find-word/find-word-controller.js'
+import { validateDiagramLabelAnswer } from '../../activity-engine/plugins/diagram-label/diagram-label-controller.js'
+import { validateEquationBalanceAnswer } from '../../activity-engine/plugins/equation-balance/equation-balance-controller.js'
 import { validatePatternAnswer } from '../../activity-engine/plugins/pattern/plugin.js'
 import { validateMemoryAnswer } from '../../activity-engine/plugins/memory/plugin.js'
 import { validateScenarioAnswer } from '../../activity-engine/plugins/scenario-challenge/plugin.js'
@@ -42,6 +46,8 @@ export const VISUAL_FORMS = Object.freeze({
   sorting: SortingForm,
   'fill-complete': FillCompleteForm,
   'find-word': FindWordForm,
+  'diagram-label': DiagramLabelForm,
+  'equation-balance': EquationBalanceForm,
   pattern: PatternForm,
   memory: MemoryForm,
   'scenario-challenge': ScenarioChallengeForm,
@@ -56,6 +62,8 @@ const INTEGRITY_RULES = Object.freeze({
   sorting: validateAssignments,
   'fill-complete': validateBlankAnswers,
   'find-word': validateFindWordAnswer,
+  'diagram-label': validateDiagramLabelAnswer,
+  'equation-balance': validateEquationBalanceAnswer,
   pattern: validatePatternAnswer,
   memory: validateMemoryAnswer,
   'scenario-challenge': validateScenarioAnswer,

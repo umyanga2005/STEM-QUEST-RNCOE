@@ -59,7 +59,7 @@ function nextRoundId() {
  */
 export function createGameSession(
   { id, studentId, streamId, levelId, seed, questionIds },
-  { makeRoundId = nextRoundId } = {}
+  { makeRoundId = nextRoundId, expectedCount = QUESTIONS_PER_SESSION } = {}
 ) {
   if (!id || typeof id !== 'string') {
     throw gameError.invalidInput('session id is required')
@@ -72,10 +72,10 @@ export function createGameSession(
   }
   if (
     !Array.isArray(questionIds) ||
-    questionIds.length !== QUESTIONS_PER_SESSION
+    questionIds.length !== expectedCount
   ) {
     throw gameError.invalidInput(
-      `exactly ${QUESTIONS_PER_SESSION} questionIds are required`
+      `exactly ${expectedCount} questionIds are required`
     )
   }
   if (new Set(questionIds).size !== questionIds.length) {

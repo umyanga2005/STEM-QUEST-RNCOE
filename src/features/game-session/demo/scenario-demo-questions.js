@@ -43,9 +43,41 @@ function scenarioQuestion(id, { prompt, instructions, payload, correctAnswer, hi
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoScenarioQuestions() {
-  return []
+  return [
+    scenarioQuestion(701, {
+      prompt: 'Manage a lab water-pipe emergency step by step.',
+      instructions: 'Choose the safest first action, then secure the lab floor.',
+      payload: grade6to7Payload,
+      correctAnswer: {
+        optimalPath: [
+          { decisionId: 'd1', optionId: 'o1' },
+          { decisionId: 'd2', optionId: 'o4' },
+        ],
+        acceptableOptions: { d1: ['o1', 'o3'] },
+      },
+      hints: [{ level: 1, text: 'Stop the source of flooding or protect electrical safety first.' }],
+    }),
+    scenarioQuestion(702, {
+      prompt: 'Diagnose and repair a faulty solar array.',
+      instructions: 'Follow safe electrical isolation before taking measurements.',
+      payload: grade9to11Payload,
+      correctAnswer: validCorrectAnswer,
+      hints: [{ level: 1, text: 'Always isolate power before inspecting string voltage.' }],
+    }),
+    scenarioQuestion(703, {
+      prompt: 'Troubleshoot a lab light that fails to power on.',
+      instructions: 'Pick a logical diagnostic sequence.',
+      payload: minimalPayload,
+      correctAnswer: {
+        optimalPath: [
+          { decisionId: 'd1', optionId: 'o1' },
+          { decisionId: 'd2', optionId: 'o3' },
+        ],
+      },
+      hints: [{ level: 1, text: 'Check simple controls before replacing hardware.' }],
+    }),
+  ]
 }
 
 export default { demoScenarioQuestions }

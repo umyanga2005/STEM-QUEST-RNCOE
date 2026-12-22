@@ -413,6 +413,40 @@ export function buildNumberLogicAnswer(payload, { type = 'exact', fields = {}, p
   return buildAnswerSpec(type, fields)
 }
 
+// ---------------------------------------------------------------------------
+// Diagram Label & Equation Balance (v2.1)
+// ---------------------------------------------------------------------------
+
+export function buildDiagramLabelAnswer(hotspots = [], labels = [], existingPlacements = []) {
+  const labelIds = (labels ?? []).map((l) => l.id)
+  const current = new Map((existingPlacements ?? []).map((p) => [p.hotspotId, p.labelId]))
+  const usedLabels = new Set()
+  const placements = []
+
+  for (let i = 0; i < (hotspots ?? []).length; i += 1) {
+    const hs = hotspots[i]
+    const preferred = current.get(hs.id)
+    let chosen = preferred && labelIds.includes(preferred) && !usedLabels.has(preferred) ? preferred : null
+    if (!chosen) {
+      chosen = labelIds.find((id) => !usedLabels.has(id)) ?? labelIds[0] ?? null
+    }
+    if (chosen) {
+      usedLabels.add(chosen)
+      placements.push({ hotspotId: hs.id, labelId: chosen })
+    }
+  }
+  return { placements }
+}
+
+export function buildEquationBalanceAnswer(terms = [], existingCoefficients = [], acceptMultiples = false) {
+  const current = new Map((existingCoefficients ?? []).map((c) => [c.termId, c.value]))
+  const coefficients = (terms ?? []).map((t) => ({
+    termId: t.id,
+    value: Number.isInteger(current.get(t.id)) ? current.get(t.id) : 1,
+  }))
+  return acceptMultiples ? { coefficients, acceptMultiples: true } : { coefficients }
+}
+
 export default {
   isValidId,
   nextId,
@@ -448,4 +482,6 @@ export default {
   makeNumberLogicPart,
   buildAnswerSpec,
   buildNumberLogicAnswer,
+  buildDiagramLabelAnswer,
+  buildEquationBalanceAnswer,
 }

@@ -39,6 +39,8 @@ export function DragDropActivity({
   const [moved, setMoved] = useState(false)
 
   const dragStart = useRef({ x: 0, y: 0 })
+  const movedRef = useRef(false)
+  const suppressClickRef = useRef(false)
   const startedAt = useRef(Date.now())
 
   const placedCount = descriptor.items.filter((item) => placements[item.id] !== null).length
@@ -71,13 +73,12 @@ export function DragDropActivity({
   }
 
   function handleItemPointerDown(event, item) {
-    if (disabled || submitted) return
-    if (reducedMotion) {
-      toggleSelect(item.id)
-      return
-    }
+    if (disabled || submitted || reducedMotion) return
+    event.stopPropagation()
     event.preventDefault()
     dragStart.current = { x: event.clientX, y: event.clientY }
+    movedRef.current = false
+    suppressClickRef.current = false
     setMoved(false)
     setDragItem(item.id)
     try {
@@ -90,12 +91,14 @@ export function DragDropActivity({
   function handleItemPointerMove(event, item) {
     if (dragItem !== item.id) return
     if (
+      !movedRef.current &&
       Math.hypot(event.clientX - dragStart.current.x, event.clientY - dragStart.current.y) >
-      DRAG_THRESHOLD_PX
+        DRAG_THRESHOLD_PX
     ) {
+      movedRef.current = true
       setMoved(true)
     }
-    if (moved) setDragPosition({ x: event.clientX, y: event.clientY })
+    if (movedRef.current) setDragPosition({ x: event.clientX, y: event.clientY })
     const target = document.elementFromPoint(event.clientX, event.clientY)
     const zoneEl = target && typeof target.closest === 'function' ? target.closest('[data-zone-id]') : null
     setDragOverZone(zoneEl ? zoneEl.dataset.zoneId : null)
@@ -103,12 +106,14 @@ export function DragDropActivity({
 
   function handleItemPointerUp(event, item) {
     if (dragItem !== item.id) return
+    event.stopPropagation()
+    suppressClickRef.current = true
     try {
       event.currentTarget.releasePointerCapture?.(event.pointerId)
     } catch {
       /* noop */
     }
-    if (moved) {
+    if (movedRef.current) {
       const target = document.elementFromPoint(event.clientX, event.clientY)
       const zoneEl = target && typeof target.closest === 'function' ? target.closest('[data-zone-id]') : null
       const zoneId = zoneEl ? zoneEl.dataset.zoneId : null
@@ -118,7 +123,17 @@ export function DragDropActivity({
     }
     setDragItem(null)
     setDragOverZone(null)
+    movedRef.current = false
     setMoved(false)
+  }
+
+  function handleItemClick(item) {
+    if (disabled || submitted) return
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false
+      return
+    }
+    toggleSelect(item.id)
   }
 
   function handleZoneClick(zoneId) {
@@ -204,7 +219,13 @@ export function DragDropActivity({
                   onPointerDown={(e) => handleItemPointerDown(e, item)}
                   onPointerMove={(e) => handleItemPointerMove(e, item)}
                   onPointerUp={(e) => handleItemPointerUp(e, item)}
-                  onClick={() => !moved && toggleSelect(item.id)}
+                  onPointerCancel={() => {
+                    setDragItem(null)
+                    setDragOverZone(null)
+                    movedRef.current = false
+                    setMoved(false)
+                  }}
+                  onClick={() => handleItemClick(item)}
                 >
                   {item.image ? <img src={item.image.ref} alt={item.image.alt} /> : null}
                   <span className="drag-drop-item-label">{item.label}</span>
@@ -224,31 +245,64 @@ export function DragDropActivity({
                 data-zone-id={zone.id}
               >
                 <div className="drag-drop-zone-head">
-                  <h3 className="drag-drop-zone-label">{zone.label}</h3>
-                  <span className="drag-drop-zone-count">{zoneItems.length}</span>
+                  <button
+                    type="button"
+                    className="drag-drop-zone-target"
+                    aria-label={`Place item in ${zone.ariaLabel}`}
+                    disabled={disabled || submitted}
+                    onClick={() => handleZoneClick(zone.id)}
+                  >
+                    <span className="drag-drop-zone-label">{zone.label}</span>
+                    <span className="drag-drop-zone-count">{zoneItems.length}</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="drag-drop-zone-drop"
-                  aria-label={`Place item in ${zone.ariaLabel}`}
-                  disabled={disabled || submitted}
-                  onClick={() => handleZoneClick(zone.id)}
+                <div
+                  className={`drag-drop-zone-drop${disabled || submitted ? ' is-disabled' : ''}`}
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) handleZoneClick(zone.id)
+                  }}
                 >
-                  {zoneItems.length === 0 ? <span className="drag-drop-zone-empty">Drop here</span> : null}
-                  {zoneItems.map((item) => (
+                  {zoneItems.length === 0 ? (
                     <button
                       type="button"
-                      key={item.id}
-                      className="drag-drop-item drag-drop-item-in-zone"
-                      aria-label={`${item.ariaLabel} — move it`}
+                      className="drag-drop-zone-empty"
+                      aria-label={`Drop or place selected item in ${zone.ariaLabel}`}
                       disabled={disabled || submitted}
-                      onClick={() => toggleSelect(item.id)}
+                      onClick={() => handleZoneClick(zone.id)}
                     >
-                      {item.image ? <img src={item.image.ref} alt={item.image.alt} /> : null}
-                      <span className="drag-drop-item-label">{item.label}</span>
+                      Drop or tap here
                     </button>
-                  ))}
-                </button>
+                  ) : null}
+                  {zoneItems.map((item) => {
+                    const isSelected = selectedItem === item.id
+                    return (
+                      <button
+                        type="button"
+                        key={item.id}
+                        className={`drag-drop-item drag-drop-item-in-zone${isSelected ? ' is-selected' : ''}${dragItem === item.id ? ' is-dragging' : ''}`}
+                        aria-label={`${item.ariaLabel} — move it`}
+                        aria-pressed={isSelected}
+                        disabled={disabled || submitted}
+                        onPointerDown={(e) => handleItemPointerDown(e, item)}
+                        onPointerMove={(e) => handleItemPointerMove(e, item)}
+                        onPointerUp={(e) => handleItemPointerUp(e, item)}
+                        onPointerCancel={() => {
+                          setDragItem(null)
+                          setDragOverZone(null)
+                          movedRef.current = false
+                          setMoved(false)
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleItemClick(item)
+                        }}
+                      >
+                        {item.image ? <img src={item.image.ref} alt={item.image.alt} /> : null}
+                        <span className="drag-drop-item-label">{item.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )
           })}

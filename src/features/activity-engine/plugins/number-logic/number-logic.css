@@ -246,7 +246,7 @@
 
 .nl-remove-button,
 .nl-add-button {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0.5rem 1rem;
   border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.15);
@@ -603,6 +603,23 @@
 .nl-option:focus-visible {
   outline: 2px solid #fbbf24;
   outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .nl-challenge,
+  .nl-part {
+    padding: 0.9rem 1rem;
+  }
+
+  .nl-options {
+    grid-template-columns: 1fr;
+  }
+
+  .nl-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,7 +2,7 @@
 
 .adm-page {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -160,7 +160,7 @@
 /* Shell ------------------------------------------------------------------ */
 
 .adm-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   background: var(--color-bg);
 }
@@ -168,7 +168,7 @@
 .adm-sidebar {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   width: 250px;
   flex-shrink: 0;
   display: flex;
@@ -326,7 +326,7 @@
 }
 
 .adm-loading {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1159,7 +1159,7 @@
 /* -------------------------------------------------------------------------- */
 
 .adm-loading-screen {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1761,4 +1761,264 @@
   font-weight: 700;
   color: var(--color-text-muted);
   text-align: center;
+}
+
+/* ── v2.0.0 Role Login Tabs, Setup Banner & Student Manage Drawer ───────── */
+
+.adm-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  padding: 0.3rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.adm-auth-tab {
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-auth-tab.is-active {
+  background: linear-gradient(120deg, var(--color-accent), var(--color-accent-strong));
+  color: #071021;
+}
+
+.adm-setup-banner {
+  padding: 0.8rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  background: rgba(45, 212, 191, 0.1);
+  color: #e2e8f0;
+  font-size: 0.82rem;
+}
+
+.adm-setup-banner p {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.adm-code-chip {
+  background: rgba(45, 212, 191, 0.14);
+  color: #2dd4bf;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adm-inline-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.adm-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(3, 7, 18, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.adm-drawer {
+  width: min(100%, 680px);
+  height: 100dvh;
+  background: #0b1328;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
+}
+
+.adm-drawer__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.4rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.adm-drawer__head h4 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.adm-drawer__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem 1.4rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.adm-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.adm-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.adm-check-card {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-check-card.is-checked {
+  border-color: rgba(45, 212, 191, 0.5);
+  background: rgba(45, 212, 191, 0.1);
+  color: #ffffff;
+}
+
+.adm-compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.adm-compact-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+@media (max-width: 768px) {
+  .adm-main {
+    padding: 0.95rem;
+  }
+
+  .adm-panel {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .aq-btn,
+  .adm-submit,
+  .adm-hamburger,
+  .adm-nav__item {
+    min-height: 44px;
+  }
+
+  .adm-drawer {
+    width: 100%;
+  }
+}
+
+/* ── Diagnostics panel (Settings) ─────────────────────────────────────────── */
+
+.adm-diag-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.adm-diag-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.adm-diag-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.adm-diag-subhead {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+
+.adm-diag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.adm-diag-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.adm-table--compact th,
+.adm-table--compact td {
+  padding: 0.55rem 0.75rem;
+}
+
+.adm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.aq-note--warn {
+  color: #fbbf24;
+}
+
+.adm-diag-notes {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
 }

@@ -373,3 +373,22 @@
     transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .fill-content {
+    padding: 1rem;
+    font-size: 0.98rem;
+    line-height: 2.05;
+  }
+
+  .fill-bank-chip {
+    min-height: 44px;
+    padding: 0.45rem 0.95rem;
+  }
+
+  .fill-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
+}

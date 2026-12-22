@@ -15,6 +15,8 @@ import { OrderingActivity } from '../../activity-engine/plugins/ordering/index.j
 import { SortingActivity } from '../../activity-engine/plugins/sorting/index.js'
 import { FillCompleteActivity } from '../../activity-engine/plugins/fill-complete/index.js'
 import { FindWordActivity } from '../../activity-engine/plugins/find-word/index.js'
+import { DiagramLabelActivity } from '../../activity-engine/plugins/diagram-label/index.js'
+import { EquationBalanceActivity } from '../../activity-engine/plugins/equation-balance/index.js'
 import { PatternActivity } from '../../activity-engine/plugins/pattern/index.js'
 import { MemoryActivity } from '../../activity-engine/plugins/memory/index.js'
 import { ScenarioChallengeActivity } from '../../activity-engine/plugins/scenario-challenge/index.js'
@@ -27,6 +29,8 @@ export const ACTIVITY_RENDERERS = Object.freeze({
   sorting: SortingActivity,
   'fill-complete': FillCompleteActivity,
   'find-word': FindWordActivity,
+  'diagram-label': DiagramLabelActivity,
+  'equation-balance': EquationBalanceActivity,
   pattern: PatternActivity,
   memory: MemoryActivity,
   'scenario-challenge': ScenarioChallengeActivity,

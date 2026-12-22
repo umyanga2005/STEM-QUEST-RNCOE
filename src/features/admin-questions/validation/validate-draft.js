@@ -14,7 +14,7 @@ import { createDefaultClientActivityEngine } from '../../activity-engine/index.j
 
 let cached = null
 
-/** One shared client engine instance (payload-only, all ten plugins). */
+/** One shared client engine instance (payload-only, all twelve plugins). */
 export function getClientEngine() {
   if (!cached) cached = createDefaultClientActivityEngine()
   return cached

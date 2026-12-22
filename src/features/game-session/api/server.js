@@ -60,10 +60,25 @@ function errorToHttp(err) {
   return { status: 500, body: { code: 'GAME_INTERNAL', category: 'INTERNAL', message: 'An unexpected problem occurred.' } }
 }
 
-export function createGameApi({ service }) {
+export function createGameApi({ service, runtimeInfo = null }) {
   const app = new Hono()
 
-  app.get('/api/health', (c) => c.json({ ok: true, service: 'stem-quest', ts: Date.now() }))
+  app.get('/api/health', (c) => {
+    const rt = runtimeInfo?.getStatus?.()
+    return c.json({
+      ok: true,
+      service: 'stem-quest',
+      ts: Date.now(),
+      ...(rt
+        ? {
+            mode: rt.mode,
+            supabaseConfigured: Boolean(
+              (rt.env?.hasSupabaseUrl || rt.env?.hasViteSupabaseUrl) && rt.env?.hasServiceRoleKey
+            ),
+          }
+        : {}),
+    })
+  })
 
   app.post('/api/game/sessions', async (c) => {
     const body = await readJson(c)
@@ -93,6 +108,7 @@ export function createGameApi({ service }) {
       submission: {
         response: body?.response,
         interactionMetrics: body?.interactionMetrics,
+        timedOut: body?.timedOut === true,
       },
     })
     return c.json(result)

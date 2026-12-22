@@ -36,9 +36,32 @@ function sortingQuestion(id, { prompt, instructions, payload, correctAnswer, hin
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoSortingQuestions() {
-  return []
+  return [
+    sortingQuestion(301, {
+      prompt: 'Sort each waste item into Recyclable or Compostable.',
+      instructions: 'Assign every item to its matching bin.',
+      payload: grade6to7Payload,
+      correctAnswer: grade6to7Answer,
+      hints: [{ level: 1, text: 'Food scraps compost naturally; clean glass, paper, and metal recycle.' }],
+    }),
+    sortingQuestion(302, {
+      prompt: 'Classify each element as a Non-metal or a Metal.',
+      instructions: 'Place all six chemical elements into the right category.',
+      payload: grade9to11Payload,
+      correctAnswer: {
+        assignments: [
+          { itemId: 'i1', categoryId: 'c1' },
+          { itemId: 'i2', categoryId: 'c1' },
+          { itemId: 'i3', categoryId: 'c1' },
+          { itemId: 'i4', categoryId: 'c1' },
+          { itemId: 'i5', categoryId: 'c2' },
+          { itemId: 'i6', categoryId: 'c2' },
+        ],
+      },
+      hints: [{ level: 1, text: 'Iron (Fe) and Gold (Au) are metals.' }],
+    }),
+  ]
 }
 
 export default { demoSortingQuestions }

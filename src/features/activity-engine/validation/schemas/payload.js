@@ -7,7 +7,9 @@
  * production build.
  */
 
+import diagramLabel from '../../../../../schemas/activities/diagram-label/payload.schema.json' with { type: 'json' }
 import dragDrop from '../../../../../schemas/activities/drag-drop/payload.schema.json' with { type: 'json' }
+import equationBalance from '../../../../../schemas/activities/equation-balance/payload.schema.json' with { type: 'json' }
 import fillComplete from '../../../../../schemas/activities/fill-complete/payload.schema.json' with { type: 'json' }
 import findWord from '../../../../../schemas/activities/find-word/payload.schema.json' with { type: 'json' }
 import matching from '../../../../../schemas/activities/matching/payload.schema.json' with { type: 'json' }
@@ -26,7 +28,9 @@ import media from '../../../../../schemas/common/media.schema.json' with { type:
  * @type {Record<string, object>}
  */
 export const PAYLOAD_SCHEMAS = Object.freeze({
+  'diagram-label': diagramLabel,
   'drag-drop': dragDrop,
+  'equation-balance': equationBalance,
   'fill-complete': fillComplete,
   'find-word': findWord,
   matching,

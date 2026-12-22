@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stem-quest.dev/schemas/activities/diagram-label/payload.schema.json",
+  "$comment": "STEM QUEST Diagram Label payload (v2.1). Student views an interactive SVG STEM schematic with numbered hotspots and assigns labels from the label bank. Correct-answer placements never appear here.",
+  "type": "object",
+  "required": ["schemaVersion", "diagramId", "diagramTitle", "hotspots", "labels"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "diagramId": {
+      "enum": [
+        "plant-cell",
+        "series-circuit",
+        "lever-fulcrum",
+        "right-triangle",
+        "water-cycle",
+        "custom-blueprint"
+      ],
+      "description": "Built-in inline SVG schematic scene."
+    },
+    "diagramTitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "hotspots": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "x", "y"],
+        "properties": {
+          "id": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" },
+          "x": { "type": "number", "minimum": 5, "maximum": 95 },
+          "y": { "type": "number", "minimum": 5, "maximum": 95 },
+          "clue": { "type": "string", "maxLength": 120 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "labels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 60 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "allowRetry": { "type": "boolean", "default": true }
+  },
+  "additionalProperties": false
+}

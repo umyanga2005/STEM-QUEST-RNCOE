@@ -367,3 +367,29 @@
     animation: none;
   }
 }
+
+@media (max-width: 640px) {
+  .matching-left-button,
+  .matching-card.right {
+    min-height: 48px;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.92rem;
+  }
+
+  .matching-connection {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .matching-connection-clear {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .matching-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
+}

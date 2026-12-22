@@ -6,25 +6,31 @@ import { AdminAuthError } from '../features/admin-auth/auth/admin-auth-controlle
 import './admin.css'
 
 /**
- * Task 5.9 — Administrator sign-in.
+ * Task 5.9 + v2.0.0 — Administrator & Exhibition Staff Sign-In.
  *
- * Public route. Signs the admin in through Supabase Auth (anon key) and then
- * validates authorization via `GET /api/admin/me`; a successful sign-in
- * redirects to the requested admin route (or `/admin`). When the public
- * Supabase env values are unset, the page shows a "not configured" notice
- * instead of a dead form. Already-authenticated visitors are bounced straight
- * to the dashboard — no redirect loops: the guarded `/admin/*` routes send
- * unauthenticated visitors HERE, and this page only leaves for `/admin` with
- * a validated session.
+ * Supports:
+ *   1. Built-in exhibition role logins (`superadmin`, `coordinator`, `reviewer`)
+ *      with first-run Super Admin setup when no staff account exists yet.
+ *   2. Supabase Auth sign-in (`#adm-email`, `#adm-password`) when configured.
+ *   3. Exact unavailable notice (no form inputs) when `status === 'unavailable'`.
  */
 
 export default function AdminLoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const reduceMotion = useReducedMotion()
-  const { status, error, signIn, resetError } = useAdminAuth()
+  const { status, error, staffAuth, signIn, staffLogin, staffSetup, resetError } = useAdminAuth()
+
+  const staffAvailable = Boolean(staffAuth?.available)
+  const needsSetup = Boolean(staffAuth?.needsSetup)
+  const supabaseAvailable = Boolean(staffAuth?.supabaseAvailable)
+
+  const [mode, setMode] = useState(null)
+  const [username, setUsername] = useState('')
+  const [displayName, setDisplayName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState(null)
 
@@ -34,13 +40,32 @@ export default function AdminLoginPage() {
     return <Navigate to={from} replace />
   }
 
+  const unavailable = status === 'unavailable'
+  const showStaffSetup = !unavailable && staffAvailable && needsSetup
+  const activeMode = showStaffSetup
+    ? 'setup'
+    : staffAvailable
+      ? (mode === 'supabase' && supabaseAvailable ? 'supabase' : 'staff')
+      : 'supabase'
+
   async function onSubmit(event) {
     event.preventDefault()
     setSubmitting(true)
     setFormError(null)
-    resetError()
+    resetError?.()
     try {
-      await signIn({ email, password })
+      if (activeMode === 'setup') {
+        if (password !== confirmPassword) {
+          setFormError('Passwords do not match.')
+          setSubmitting(false)
+          return
+        }
+        await staffSetup({ username, displayName, password })
+      } else if (activeMode === 'staff') {
+        await staffLogin({ username, password })
+      } else {
+        await signIn({ email, password })
+      }
       navigate(from, { replace: true })
     } catch (err) {
       setFormError(err instanceof AdminAuthError ? err.message : 'Please try again.')
@@ -49,10 +74,8 @@ export default function AdminLoginPage() {
     }
   }
 
-  const unavailable = status === 'unavailable'
-  const showForm = status === 'loading' || status === 'unauthenticated'
   const notice = unavailable
-    ? 'Administrator sign-in is not configured for this deployment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY and restart.'
+    ? 'Administrator sign-in is not configured for this deployment. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY or enable staff login and restart.'
     : error?.message ?? formError
 
   return (
@@ -62,7 +85,7 @@ export default function AdminLoginPage() {
         className="adm-card"
         initial={reduceMotion ? false : { opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
         aria-labelledby="adm-login-title"
       >
         <header className="adm-header">
@@ -70,34 +93,147 @@ export default function AdminLoginPage() {
           <p className="adm-tagline">Administrator Console</p>
         </header>
 
-        {showForm ? (
+        {!unavailable && staffAvailable && !needsSetup && supabaseAvailable ? (
+          <div className="adm-auth-tabs" role="tablist" aria-label="Sign-in method">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'staff'}
+              className={`adm-auth-tab ${activeMode === 'staff' ? 'is-active' : ''}`}
+              onClick={() => { setMode('staff'); setFormError(null) }}
+            >
+              Staff Role Login
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'supabase'}
+              className={`adm-auth-tab ${activeMode === 'supabase' ? 'is-active' : ''}`}
+              onClick={() => { setMode('supabase'); setFormError(null) }}
+            >
+              Supabase Auth
+            </button>
+          </div>
+        ) : null}
+
+        {!unavailable ? (
           <form className="adm-form" onSubmit={onSubmit} noValidate>
-            <div className="adm-field">
-              <label htmlFor="adm-email">Email</label>
-              <input
-                id="adm-email"
-                type="email"
-                name="email"
-                autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={submitting}
-                required
-              />
-            </div>
-            <div className="adm-field">
-              <label htmlFor="adm-password">Password</label>
-              <input
-                id="adm-password"
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={submitting}
-                required
-              />
-            </div>
+            {activeMode === 'setup' ? (
+              <>
+                <div className="adm-setup-banner">
+                  <strong>First-Run Super Admin Setup</strong>
+                  <p>Create the primary RNCOE Super Admin account. Afterwards you can add Coordinator and Reviewer staff inside Settings.</p>
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-display-name">Display Name</label>
+                  <input
+                    id="adm-display-name"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="e.g. Exhibition Lead"
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-username">Username or Email</label>
+                  <input
+                    id="adm-username"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="e.g. superadmin or admin@rncoe.lk"
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-password">Password (min 8 chars)</label>
+                  <input
+                    id="adm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-confirm-password">Confirm Password</label>
+                  <input
+                    id="adm-confirm-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+              </>
+            ) : activeMode === 'staff' ? (
+              <>
+                <div className="adm-field">
+                  <label htmlFor="adm-username">Staff Username or Email</label>
+                  <input
+                    id="adm-username"
+                    type="text"
+                    name="username"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="username or email"
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-password">Password</label>
+                  <input
+                    id="adm-password"
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="adm-field">
+                  <label htmlFor="adm-email">Email</label>
+                  <input
+                    id="adm-email"
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label htmlFor="adm-password">Password</label>
+                  <input
+                    id="adm-password"
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={submitting}
+                    required
+                  />
+                </div>
+              </>
+            )}
 
             <div className="adm-status" aria-live="polite" role="status">
               {notice ? <p className="adm-error">{notice}</p> : null}
@@ -105,7 +241,11 @@ export default function AdminLoginPage() {
             </div>
 
             <button type="submit" className="adm-submit" disabled={submitting || status === 'loading'}>
-              {submitting ? 'Signing in…' : 'Sign in'}
+              {submitting
+                ? 'Signing in…'
+                : activeMode === 'setup'
+                  ? 'Create Super Admin'
+                  : 'Sign in'}
             </button>
             <p className="adm-footnote">Authorized administrators only.</p>
           </form>
@@ -113,7 +253,11 @@ export default function AdminLoginPage() {
 
         {unavailable ? <p className="adm-notice">{notice}</p> : null}
         <span className="adm-badge" role="status">
-          Supabase Auth
+          {staffAvailable
+            ? supabaseAvailable
+              ? 'RNCOE Staff + Supabase Auth'
+              : 'RNCOE Role Auth'
+            : 'Supabase Auth'}
         </span>
       </motion.section>
     </main>

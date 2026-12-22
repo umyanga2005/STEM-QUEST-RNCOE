@@ -156,7 +156,7 @@ test('page renders identity, progress, stream cards and statistics for a valid s
     assert.match(html, /Edit profile/)
     assert.match(html, /Back to mission/)
     assert.match(html, /Your progress/)
-    assert.match(html, /1 \/ 20/)
+    assert.match(html, /1 of 20 levels completed/)
     assert.match(html, /Science/)
     assert.match(html, /Technology/)
     assert.match(html, /Engineering/)

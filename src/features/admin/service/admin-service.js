@@ -22,19 +22,25 @@
 import { adminError } from '../errors.js'
 
 export class AdminService {
-  constructor({ adminRepository, supabaseClient }) {
+  constructor({ adminRepository, supabaseClient, staffAuthService = null }) {
     this.adminRepository = adminRepository
     this.supabaseClient = supabaseClient ?? null
+    this.staffAuthService = staffAuthService ?? null
   }
 
   /**
-   * Validates the bearer token and returns the safe admin identity.
-   * @param {string|null} token - raw Supabase Auth access token
+   * Validates the bearer token (or signed staff session token) and returns the safe admin identity.
+   * @param {string|null} token - raw Supabase Auth access token or signed sqstaff.* token
    * @returns {Promise<{ id: string, displayName: string, role: string }>}
    * @throws {AdminError} 401 missing/invalid/expired token, 403 non-admin
    */
   async resolveAdmin(token) {
     if (!token) throw adminError.unauthenticated('missing bearer token')
+
+    if (this.staffAuthService?.isStaffToken?.(token)) {
+      return this.staffAuthService.verifyToken(token)
+    }
+
     if (!this.supabaseClient?.auth?.getUser) {
       throw adminError.unavailable('no Supabase Auth client bound')
     }

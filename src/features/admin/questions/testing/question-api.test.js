@@ -160,8 +160,10 @@ test('GET /catalogue returns stream + activity-type options', async () => {
   assert.equal(resp.status, 200)
   const body = await resp.json()
   assert.equal(body.streams.length, 4)
-  assert.equal(body.activityTypes.length, 10)
+  assert.equal(body.activityTypes.length, 12)
   assert.ok(body.activityTypes.some((a) => a.slug === 'scenario-challenge'))
+  assert.ok(body.activityTypes.some((a) => a.slug === 'diagram-label'))
+  assert.ok(body.activityTypes.some((a) => a.slug === 'equation-balance'))
 })
 
 test('DELETE removes a draft', async () => {

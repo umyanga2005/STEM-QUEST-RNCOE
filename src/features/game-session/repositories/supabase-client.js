@@ -14,15 +14,25 @@
  * @throws {Error} when either variable is missing
  */
 export function loadServerConfig(env = globalThis.process?.env ?? {}) {
-  const supabaseUrl = env.SUPABASE_URL
-  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SECRET_KEY
+  const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL
+  const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY
   if (!supabaseUrl || !serviceRoleKey) {
     throw new Error(
-      'Supabase server config missing: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY ' +
-        'must be set server-side (never VITE_*).'
+      'Supabase server config missing: SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY ' +
+        'or SUPABASE_SECRET_KEY must be set server-side.'
     )
   }
   return { supabaseUrl, serviceRoleKey }
+}
+
+/** Non-secret presence check for diagnostics and health reporting. */
+export function getSupabaseClientStatus(env = globalThis.process?.env ?? {}) {
+  return {
+    hasSupabaseUrl: Boolean(env.SUPABASE_URL),
+    hasViteSupabaseUrl: Boolean(env.VITE_SUPABASE_URL),
+    hasServiceRoleKey: Boolean(env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_SECRET_KEY),
+    hasViteAnonKey: Boolean(env.VITE_SUPABASE_ANON_KEY),
+  }
 }
 
 /**
@@ -41,6 +51,10 @@ export async function getSupabaseServerClient(env) {
   return getSupabaseServerClient._client
 }
 
+export function resetSupabaseServerClient() {
+  getSupabaseServerClient._client = null
+}
+
 function requireSupabase() {
   // Static import would pull @supabase/supabase-js into any module that
   // imports this file; keep the dependency on the server-only path dynamic so
@@ -52,5 +66,7 @@ getSupabaseServerClient._client = null
 
 export default {
   loadServerConfig,
+  getSupabaseClientStatus,
   getSupabaseServerClient,
+  resetSupabaseServerClient,
 }

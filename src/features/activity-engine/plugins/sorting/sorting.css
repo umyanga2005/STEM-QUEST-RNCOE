@@ -252,13 +252,27 @@
 }
 
 .sorting-group-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
   margin: 0;
-  color: rgba(255,255,255,0.25);
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255,255,255,0.38);
+  font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
-  width: 100%;
   text-align: center;
-  pointer-events: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sorting-group-empty:disabled {
+  cursor: not-allowed;
 }
 
 .sorting-controls {
@@ -361,5 +375,28 @@
 @media (prefers-reduced-motion: reduce) {
   .sorting-chip, .sorting-group {
     transition: none; animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .sorting-chip {
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+  }
+
+  .sorting-chip-clear {
+    width: 44px;
+    height: 44px;
+    font-size: 0.95rem;
+  }
+
+  .sorting-group-target {
+    min-height: 44px;
+  }
+
+  .sorting-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
   }
 }

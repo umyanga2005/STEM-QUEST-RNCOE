@@ -7,6 +7,7 @@ import { useRoundStore } from '../features/game-session/round/round-store.js'
 import { ROUND_PHASE, hasActiveSession } from '../features/game-session/round/round-lifecycle.js'
 import {
   useStartSession,
+  useStartRound,
   useSubmitRound,
   useFinishSession,
   useAbandonSession,
@@ -57,9 +58,11 @@ export default function StudentGamePage() {
   const reduceMotion = useReducedMotion()
   const [token, setToken] = useState(() => tokenStorage.read())
 
-  // ── Hearts state (Issue #4 fix) ──────────────────────────────────────
+  // ── Hearts state (Issue #4 fix + per-student extraHearts support) ────
   // Tracked client-side: a heart is lost when a round result has 0 correctness.
   const [heartsLost, setHeartsLost] = useState(0)
+  const [sessionMaxHearts, setSessionMaxHearts] = useState(MAX_HEARTS)
+  const [outOfLivesEnded, setOutOfLivesEnded] = useState(false)
 
   const round = useRoundStore()
   const startRequested = useRoundStore((s) => s.startRequested)
@@ -94,6 +97,7 @@ export default function StudentGamePage() {
   const streamsQuery = useMissionStreams(token)
   const levelsQuery = useMissionLevels(token, choice?.streamId)
   const startSession = useStartSession(token)
+  const startRound = useStartRound(token)
   const submitRound = useSubmitRound(token)
   const finishSession = useFinishSession(token)
   const abandonSession = useAbandonSession(token)
@@ -159,6 +163,13 @@ export default function StudentGamePage() {
     return () => clearTimeout(timer)
   }, [round.phase, choice, runStart])
 
+  const currentExtraHearts = Number(round.currentRound?.accommodations?.extraHearts ?? 0)
+  useEffect(() => {
+    if (round.currentRound) {
+      setSessionMaxHearts(MAX_HEARTS + Math.max(0, currentExtraHearts))
+    }
+  }, [round.currentRound, currentExtraHearts])
+
   // ── Deduct a heart when a round comes back with zero correctness ──────
   // Only fires once per result transition (ROUND_RESULT phase entrance).
   const lastResultRoundId = useRef(null)
@@ -169,9 +180,9 @@ export default function StudentGamePage() {
     if (rid && rid === lastResultRoundId.current) return // already counted
     lastResultRoundId.current = rid
     if (!round.roundResult.correct && (round.roundResult.correctnessFraction ?? 0) === 0) {
-      setHeartsLost((prev) => Math.min(prev + 1, MAX_HEARTS))
+      setHeartsLost((prev) => Math.min(prev + 1, sessionMaxHearts))
     }
-  }, [round.phase, round.roundResult, round.currentRound?.roundId])
+  }, [round.phase, round.roundResult, round.currentRound?.roundId, sessionMaxHearts])
 
   const handleSubmit = useCallback(
     ({ response, interactionMetrics }) => {
@@ -186,6 +197,8 @@ export default function StudentGamePage() {
     [submitRequested, submitRound, roundSubmitted, failed]
   )
 
+  const outOfLives = heartsLost >= sessionMaxHearts
+
   const handleNext = useCallback(() => {
     const s = useRoundStore.getState()
     if (s.progress?.completed && !s.nextRound) {
@@ -194,21 +207,25 @@ export default function StudentGamePage() {
         { sessionId: s.sessionId },
         { onSuccess: (f) => finished(f), onError: (err) => failed(err) }
       )
+    } else if (outOfLives) {
+      if (s.sessionId) abandonSession.mutate({ sessionId: s.sessionId })
+      choiceStorage.clear()
+      setOutOfLivesEnded(true)
     } else {
       next()
     }
-  }, [finishRequested, finishSession, finished, failed, next])
+  }, [finishRequested, finishSession, finished, failed, next, outOfLives, abandonSession])
 
   // ── Play Again (Issue #3 fix) ─────────────────────────────────────────
-  // The original bug: autoStartedRef stays `true` after reset(), so the
-  // auto-start effect never fires again.  Fix: reset the ref before reset()
-  // so the phase-IDLE watcher triggers runStart() on the next render.
   const handlePlayAgain = useCallback(() => {
-    autoStartedRef.current = false  // ← the fix
+    autoStartedRef.current = false
     lastResultRoundId.current = null
-    setHeartsLost(0)               // reset hearts for the new session
+    submittedOnTimeoutRef.current = null
+    startedRoundPingRef.current = null
+    setHeartsLost(0)
+    setSessionMaxHearts(MAX_HEARTS)
+    setOutOfLivesEnded(false)
     reset()
-    // round.phase → IDLE → the useEffect above fires → runStart()
   }, [reset])
 
   const handleBackToMission = useCallback(() => {
@@ -217,25 +234,68 @@ export default function StudentGamePage() {
     navigate('/student/mission')
   }, [navigate, reset])
 
+  const untimed = Boolean(round.currentRound?.timer?.untimed)
+  const allowedSeconds = round.currentRound?.timer?.allowedSeconds ?? 0
   const timer = useCountdown({
-    allowedSeconds: round.currentRound?.timer?.allowedSeconds ?? 0,
-    running: round.phase === ROUND_PHASE.PLAYING && Boolean(round.currentRound),
+    allowedSeconds,
+    running: round.phase === ROUND_PHASE.PLAYING && Boolean(round.currentRound) && !untimed,
     resetKey: round.currentRound?.roundId ?? null,
   })
 
-  const blocker = useBlocker(() => hasActiveSession(round))
+  // Record authoritative round start timestamp when entering PLAYING on Round >= 2.
+  const startedRoundPingRef = useRef(null)
+  useEffect(() => {
+    if (round.phase !== ROUND_PHASE.PLAYING || !round.currentRound || !round.sessionId) return
+    const roundId = round.currentRound.roundId
+    if ((round.currentRound.roundNumber ?? 1) <= 1) return
+    if (startedRoundPingRef.current === roundId) return
+    startedRoundPingRef.current = roundId
+    startRound.mutate({ sessionId: round.sessionId, roundId })
+  }, [round.phase, round.currentRound, round.sessionId, startRound])
+
+  // Auto-submit once per round when countdown expires (BUG-010).
+  const submittedOnTimeoutRef = useRef(null)
+  const armedTimeoutRoundRef = useRef(null)
+  useEffect(() => {
+    if (round.phase !== ROUND_PHASE.PLAYING || !round.currentRound || untimed || allowedSeconds <= 0) {
+      armedTimeoutRoundRef.current = null
+      return
+    }
+    const roundId = round.currentRound.roundId
+    if (armedTimeoutRoundRef.current !== roundId) {
+      if (!timer.expired && timer.remaining > 0) {
+        armedTimeoutRoundRef.current = roundId
+      }
+      return
+    }
+    if (timer.expired && submittedOnTimeoutRef.current !== roundId) {
+      submittedOnTimeoutRef.current = roundId
+      submitRequested()
+      submitRound.mutate(
+        {
+          sessionId: round.sessionId,
+          roundId,
+          response: {},
+          interactionMetrics: { timeTakenSec: allowedSeconds },
+          timedOut: true,
+        },
+        { onSuccess: (data) => roundSubmitted(data), onError: (err) => failed(err) }
+      )
+    }
+  }, [round.phase, round.currentRound, round.sessionId, untimed, allowedSeconds, timer.expired, timer.remaining, submitRequested, submitRound, roundSubmitted, failed])
+
+  const blocker = useBlocker(() => hasActiveSession(round) && !outOfLivesEnded)
 
   // Best-effort: mark the session abandoned server-side before leaving.
-  // Never blocks navigation on the network round-trip either way.
-  // BUG-022 fix: guard proceed() — if the blocker state has already moved
-  // on (e.g. component re-rendered between user click and this callback),
-  // calling proceed() on a resolved/stale blocker would throw or silently
-  // no-op and leave the guard modal permanently on screen.
   const handleLeaveMission = useCallback(() => {
     const sessionId = useRoundStore.getState().sessionId
     if (sessionId) abandonSession.mutate({ sessionId })
+    submittedOnTimeoutRef.current = null
+    startedRoundPingRef.current = null
+    choiceStorage.clear()
+    reset()
     if (blocker.state === 'blocked') blocker.proceed()
-  }, [abandonSession, blocker])
+  }, [abandonSession, blocker, reset])
 
   if (!token) {
     return <Navigate to="/student/register" replace />
@@ -249,23 +309,15 @@ export default function StudentGamePage() {
   return (
     <main className="game-page">
       <div className="game-glow" aria-hidden="true" />
-      {GAME_ASSETS.gameHudLoop ? (
+      {GAME_ASSETS.gameHudLoop && !reduceMotion ? (
         <video
+          className="game-bg-video"
           src={GAME_ASSETS.gameHudLoop}
           autoPlay
           loop
           muted
           playsInline
-          style={{
-            position: 'fixed',
-            inset: 0,
-            width: '100vw',
-            height: '100vh',
-            objectFit: 'cover',
-            opacity: 0.15,
-            pointerEvents: 'none',
-            zIndex: 0,
-          }}
+          aria-hidden="true"
         />
       ) : null}
 
@@ -308,18 +360,26 @@ export default function StudentGamePage() {
                 ) : null}
               </div>
 
-              {/* ── Hearts (Issue #4 fix) ─────────────────────────── */}
-              <HeartsDisplay heartsLost={heartsLost} max={MAX_HEARTS} />
+              {/* ── Hearts (Issue #4 fix + extraHearts) ────────────── */}
+              <HeartsDisplay heartsLost={heartsLost} max={sessionMaxHearts} />
 
               <div className="game-hud__score">
                 🏆 Score <strong>{round.score?.sessionRunningTotal ?? 0}</strong>
               </div>
-              <div className={`game-hud__timer game-hud__timer--${timer.tone}`} role="timer" aria-live="polite">
-                ⏱️ {round.phase === ROUND_PHASE.PLAYING
-                  ? `${timer.remaining}s`
-                  : round.currentRound
-                    ? `${round.currentRound.timer.allowedSeconds}s`
-                    : ''}
+              <div
+                className={`game-hud__timer game-hud__timer--${untimed ? 'untimed' : timer.tone}`}
+                role="timer"
+                aria-live="polite"
+              >
+                {untimed
+                  ? '∞ Untimed'
+                  : `⏱️ ${
+                      round.phase === ROUND_PHASE.PLAYING
+                        ? `${timer.remaining}s`
+                        : round.currentRound
+                          ? `${round.currentRound.timer.allowedSeconds}s`
+                          : ''
+                    }`}
               </div>
             </div>
           ) : null}
@@ -391,8 +451,25 @@ export default function StudentGamePage() {
           </section>
         ) : null}
 
-        {round.phase === ROUND_PHASE.ROUND_RESULT ? (
-          <RoundResultPanel round={round} onNext={handleNext} reduceMotion={reduceMotion} />
+        {round.phase === ROUND_PHASE.ROUND_RESULT && !outOfLivesEnded ? (
+          <RoundResultPanel round={round} onNext={handleNext} reduceMotion={reduceMotion} outOfLives={outOfLives} />
+        ) : null}
+
+        {outOfLivesEnded ? (
+          <SessionCompletePanel
+            finished={{
+              sessionId: round.sessionId,
+              sessionCode: round.sessionCode ?? '—',
+              sessionScore: round.score?.sessionRunningTotal ?? 0,
+              totalTimeMs: null,
+              status: 'abandoned',
+              result: 'out-of-lives',
+              roundBreakdown: [],
+            }}
+            reduceMotion={reduceMotion}
+            onPlayAgain={handlePlayAgain}
+            onBackToMission={handleBackToMission}
+          />
         ) : null}
 
         {round.phase === ROUND_PHASE.SESSION_COMPLETE && round.finished ? (
@@ -480,15 +557,17 @@ function ConfettiBurst({ count = 28 }) {
   )
 }
 
-function RoundResultPanel({ round, onNext, reduceMotion }) {
+function RoundResultPanel({ round, onNext, reduceMotion, outOfLives = false }) {
   const isComplete = round.progress?.completed
   const fraction = round.roundResult?.correctnessFraction ?? 0
   const isCorrect = round.roundResult?.correct === true
+  const isTimeout = round.feedback?.state === 'timeout'
   const isWrong = !round.roundResult?.correct && fraction === 0
-  const label = isCorrect ? 'Correct' : fraction > 0 ? 'Partly correct' : 'Not quite'
+  const label = isCorrect ? 'Correct' : fraction > 0 ? 'Partly correct' : isTimeout ? 'Time is up' : 'Not quite'
   const badge = label === 'Correct' ? 'pass' : label === 'Partly correct' ? 'partial' : 'fail'
   const celebrate = isCorrect && !reduceMotion
   const shake = isWrong && !reduceMotion
+  const answerSummary = round.roundResult?.solutionSummary ?? round.roundResult?.correctAnswerSummary ?? null
   return (
     <motion.section
       className={`game-stage game-result${shake ? ' game-result--shake' : ''}`}
@@ -500,12 +579,18 @@ function RoundResultPanel({ round, onNext, reduceMotion }) {
       <div className={`game-result__badge game-result__badge--${badge}${celebrate ? ' game-result__badge--pop' : ''}`}>
         {label}
       </div>
+      {outOfLives ? (
+        <p className="game-result__guidance" role="alert">
+          All lives used — view your session summary to try again.
+        </p>
+      ) : null}
       <div className="game-result__scores">
         <p>
           Points earned: <strong>{round.roundResult?.pointsEarned ?? 0}</strong>
         </p>
         <p>
-          Running total: <strong>{round.score?.sessionRunningTotal ?? 0}</strong> / 300
+          Running total: <strong>{round.score?.sessionRunningTotal ?? 0}</strong> /{' '}
+          {round.score?.maxSessionScore ?? Math.max(100, (round.progress?.total ?? 3) * 100)}
         </p>
       </div>
       {round.feedback ? (
@@ -516,9 +601,34 @@ function RoundResultPanel({ round, onNext, reduceMotion }) {
           {round.feedback.guidance ? <p className="game-result__guidance">{round.feedback.guidance}</p> : null}
         </div>
       ) : null}
+      {answerSummary && (answerSummary.explanation || (Array.isArray(answerSummary.items) && answerSummary.items.length > 0)) ? (
+        <div className="game-result__answer-summary">
+          <h4>Correct Answer</h4>
+          {answerSummary.explanation ? <p className="game-result__answer-explain">{answerSummary.explanation}</p> : null}
+          {Array.isArray(answerSummary.items) && answerSummary.items.length > 0 ? (
+            <ul className="game-result__answer-list">
+              {answerSummary.items.map((item, idx) => {
+                if (typeof item === 'string') {
+                  return (
+                    <li key={`item-${idx}`}>
+                      <span className="game-result__answer-val">{item}</span>
+                    </li>
+                  )
+                }
+                return (
+                  <li key={`${item?.label ?? 'item'}-${idx}`}>
+                    {item?.label ? <span className="game-result__answer-label">{item.label}</span> : null}
+                    <span className="game-result__answer-val">{item?.answer ?? ''}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
       <div className="game-actions">
         <button type="button" className="game-button game-button--primary" onClick={onNext}>
-          {isComplete ? 'See results' : 'Next question'}
+          {isComplete || outOfLives ? 'See results' : 'Next question'}
         </button>
       </div>
     </motion.section>
@@ -527,6 +637,7 @@ function RoundResultPanel({ round, onNext, reduceMotion }) {
 
 function SessionCompletePanel({ finished, reduceMotion, onPlayAgain, onBackToMission }) {
   const passed = finished.result === 'passed'
+  const ranOut = finished.result === 'out-of-lives'
   const bgImage = passed ? GAME_ASSETS.victoryBg : GAME_ASSETS.gameOverBg
 
   return (
@@ -542,11 +653,14 @@ function SessionCompletePanel({ finished, reduceMotion, onPlayAgain, onBackToMis
       transition={{ duration: 0.4, ease: 'easeOut' }}
     >
       <div className={`game-complete__seal game-complete__seal--${passed ? 'pass' : 'attempt'}`} aria-hidden="true">
-        {passed ? '🏆' : '💪'}
+        {passed ? '🏆' : ranOut ? '💔' : '💪'}
       </div>
-      <h2 className="game-complete__title">{passed ? 'MISSION VICTORY!' : 'GREAT EFFORT!'}</h2>
+      <h2 className="game-complete__title">
+        {passed ? 'MISSION VICTORY!' : ranOut ? 'OUT OF LIVES!' : 'GREAT EFFORT!'}
+      </h2>
       <p className="game-complete__score">
-        Final Score: <strong>{finished.sessionScore}</strong> / 300
+        Final Score: <strong>{finished.sessionScore}</strong> /{' '}
+        {finished.maxSessionScore ?? (finished.roundBreakdown?.length > 0 ? finished.roundBreakdown.length * 100 : 300)}
       </p>
       <dl className="game-complete__meta">
         <div>

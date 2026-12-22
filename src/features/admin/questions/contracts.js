@@ -22,6 +22,8 @@ export const QUESTION_ACTIVITY_TYPES = Object.freeze([
   'sorting',
   'fill-complete',
   'find-word',
+  'diagram-label',
+  'equation-balance',
   'pattern',
   'memory',
   'scenario-challenge',

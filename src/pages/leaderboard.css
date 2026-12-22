@@ -2,7 +2,7 @@
 
 .lb-page {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -315,25 +315,38 @@
 
 @media (max-width: 640px) {
   .lb-card {
-    padding: 1.25rem;
+    padding: 1.1rem;
+  }
+
+  .lb-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .lb-quad-row {
+    padding: 0.55rem 0.7rem;
+    gap: 0.65rem;
   }
 }
 
 /* 4-Quadrant Fullscreen TV Display Layout */
 .lb-page--fullscreen {
-  padding: 1.5rem;
-  width: 100vw;
-  min-height: 100vh;
+  padding: 1.25rem 1rem 5.5rem;
+  width: 100%;
+  min-height: 100dvh;
   box-sizing: border-box;
 }
 
 .lb-fullscreen-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
   width: 100%;
   margin-bottom: 1.25rem;
-  padding: 0 0.5rem;
+  padding: 0 0.25rem;
 }
 
 .lb-fullscreen-header h1 {

@@ -46,48 +46,57 @@
 }
 
 .find-word-grid-wrap {
+  display: flex;
+  justify-content: center;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  padding-bottom: 0.25rem;
 }
 
 .find-word-grid {
+  --fw-cell-size: clamp(32px, calc((100dvw - 4rem) / var(--fw-cols, 8)), 46px);
   display: inline-grid;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 8px;
+  border: 1.5px solid rgba(56, 189, 248, 0.28);
+  border-radius: 14px;
+  background: rgba(8, 15, 35, 0.85);
   overflow: hidden;
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .find-word-cell {
-  width: 36px;
-  height: 36px;
+  width: var(--fw-cell-size);
+  height: var(--fw-cell-size);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: clamp(0.8rem, 2.5vw, 0.96rem);
+  font-weight: 700;
   text-transform: uppercase;
   cursor: pointer;
-  border: 1px solid rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.06);
   background: transparent;
-  color: inherit;
+  color: #e2e8f0;
   padding: 0;
-  transition: background 0.1s;
+  transition: background 0.1s ease, color 0.1s ease;
   position: relative;
 }
 
 .find-word-cell:hover:not(.disabled) {
-  background: rgba(56, 189, 248, 0.15);
+  background: rgba(56, 189, 248, 0.18);
 }
 
-.find-word-cell.selected {
-  background: rgba(56, 189, 248, 0.3);
-  color: #38bdf8;
+.find-word-cell.selected,
+.find-word-cell.selecting {
+  background: rgba(56, 189, 248, 0.32);
+  color: #7dd3fc;
 }
 
 .find-word-cell.found-highlight {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(34, 197, 94, 0.24);
   color: #4ade80;
 }
 
@@ -104,20 +113,24 @@
 
 .find-word-controls {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .find-word-submit {
-  padding: 0.65rem 1.5rem;
-  border-radius: 8px;
+  margin-left: auto;
+  min-height: 48px;
+  padding: 0.7rem 1.75rem;
+  border-radius: 14px;
   border: none;
-  background: #38bdf8;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.9rem;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  color: #071021;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.96rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .find-word-submit:disabled {
@@ -125,31 +138,59 @@
   cursor: not-allowed;
 }
 
-.find-word-submit:not(:disabled):hover { background: #0ea5e9; }
-
-.find-word-reset {
-  padding: 0.65rem 1.2rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.15);
-  background: transparent;
-  color: rgba(255,255,255,0.6);
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
+.find-word-submit:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(56, 189, 248, 0.4);
 }
 
+.find-word-reset,
 .find-word-hint-button {
-  padding: 0.65rem 1.2rem;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.15);
+  min-height: 44px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255,255,255,0.16);
   background: transparent;
-  color: rgba(255,255,255,0.6);
-  font-weight: 600;
-  font-size: 0.9rem;
+  color: rgba(255,255,255,0.75);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
 .find-word-hint-button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.find-word-hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.find-word-hint {
+  display: flex;
+  gap: 0.7rem;
+  align-items: baseline;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 0.92rem;
+  color: #bae6fd;
+}
+
+.find-word-hint-level {
+  flex: 0 0 auto;
+  font-size: 0.7rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
 
 .find-word-sr-live {
   position: absolute;
@@ -157,4 +198,15 @@
   overflow: hidden;
   clip: rect(0,0,0,0);
   white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .find-word-submit {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-word-cell.wrong { animation: none; }
 }

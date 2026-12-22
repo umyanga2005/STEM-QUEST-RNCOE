@@ -83,6 +83,16 @@ export function createStudentGameApi({ studentService, gameService }) {
     return c.json(result)
   })
 
+  app.post('/api/student/game/session/:sessionId/rounds/:roundId/start', async (c) => {
+    await authenticate(c)
+    const result = await gameService.startRound({
+      sessionId: c.req.param('sessionId'),
+      roundId: c.req.param('roundId'),
+      studentId: currentStudentId(c),
+    })
+    return c.json(result)
+  })
+
   app.post('/api/student/game/session/:sessionId/rounds/:roundId/submit', async (c) => {
     await authenticate(c)
     const body = await readJson(c)
@@ -93,6 +103,7 @@ export function createStudentGameApi({ studentService, gameService }) {
       submission: {
         response: body?.response,
         interactionMetrics: body?.interactionMetrics,
+        timedOut: body?.timedOut === true,
       },
     })
     return c.json(result)

@@ -25,13 +25,18 @@ function OfficialCorrectAnswerView({ question }) {
         if (mappings.length > 0) {
           return (
             <ul className="adm-answer-list">
-              {mappings.map((m, idx) => (
-                <li key={idx}>
-                  <strong className="adm-answer-item">{itemMap.get(m.itemId) || m.itemId}</strong>
-                  <span className="adm-answer-arrow"> ➔ </span>
-                  <span className="adm-answer-target">{zoneMap.get(m.zoneId) || m.zoneId}</span>
-                </li>
-              ))}
+              {mappings.map((m, idx) => {
+                const targetZone = m.zoneIds
+                  ? m.zoneIds.map((zid) => zoneMap.get(zid) || zid).join(' / ')
+                  : zoneMap.get(m.zoneId) || m.zoneId
+                return (
+                  <li key={idx}>
+                    <strong className="adm-answer-item">{itemMap.get(m.itemId) || m.itemId}</strong>
+                    <span className="adm-answer-arrow"> ➔ </span>
+                    <span className="adm-answer-target">{targetZone}</span>
+                  </li>
+                )
+              })}
             </ul>
           )
         }
@@ -46,9 +51,9 @@ function OfficialCorrectAnswerView({ question }) {
             <ul className="adm-answer-list">
               {pairs.map((p, idx) => (
                 <li key={idx}>
-                  <strong className="adm-answer-item">{leftMap.get(p.leftId) || p.leftId}</strong>
+                  <strong className="adm-answer-item">{p.leftText || leftMap.get(p.leftId) || p.leftId}</strong>
                   <span className="adm-answer-arrow"> ➔ </span>
-                  <span className="adm-answer-target">{rightMap.get(p.rightId) || p.rightId}</span>
+                  <span className="adm-answer-target">{p.rightText || rightMap.get(p.rightId) || p.rightId}</span>
                 </li>
               ))}
             </ul>
@@ -97,6 +102,20 @@ function OfficialCorrectAnswerView({ question }) {
 
       if (activityType === 'fill-complete') {
         const blanks = correctAnswer.blanks || correctAnswer.answers || {}
+        if (Array.isArray(blanks) && blanks.length > 0) {
+          return (
+            <ul className="adm-answer-list">
+              {blanks.map((b, idx) => (
+                <li key={b.blankId ?? idx}>
+                  <strong className="adm-answer-item">Blank [{b.blankId ?? idx + 1}]:</strong>
+                  <span className="adm-answer-target">
+                    {Array.isArray(b.accepted) ? b.accepted.join(' / ') : String(b.value ?? b.answer ?? '')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
         const entries = typeof blanks === 'object' ? Object.entries(blanks) : []
         if (entries.length > 0) {
           return (
@@ -113,11 +132,16 @@ function OfficialCorrectAnswerView({ question }) {
       }
 
       if (activityType === 'pattern') {
-        const nextVal = correctAnswer.nextValue ?? correctAnswer.targetValue ?? correctAnswer.answer
+        const nextVal =
+          correctAnswer.missingValue ??
+          correctAnswer.nextValue ??
+          correctAnswer.targetValue ??
+          correctAnswer.answer ??
+          (Array.isArray(correctAnswer.acceptedValues) ? correctAnswer.acceptedValues.join(' / ') : undefined)
         const rule = correctAnswer.rule || payload.rule
         return (
           <div className="adm-answer-simple">
-            Target Value: <strong>{String(nextVal)}</strong>
+            Target Value: <strong>{String(nextVal ?? 'See payload')}</strong>
             {rule ? <span> (Rule: {rule})</span> : null}
           </div>
         )
@@ -129,22 +153,23 @@ function OfficialCorrectAnswerView({ question }) {
         if (pairs.length > 0) {
           return (
             <ul className="adm-answer-list">
-              {pairs.map((p, idx) => (
-                <li key={idx}>
-                  Pair {idx + 1}: <strong>{cardMap.get(p[0]) || p[0]}</strong> ↔ <strong>{cardMap.get(p[1]) || p[1]}</strong>
-                </li>
-              ))}
+              {pairs.map((p, idx) => {
+                const a = Array.isArray(p) ? p[0] : p.cardA ?? p.firstId
+                const b = Array.isArray(p) ? p[1] : p.cardB ?? p.secondId
+                return (
+                  <li key={idx}>
+                    Pair {idx + 1}: <strong>{cardMap.get(a) || a}</strong> ↔ <strong>{cardMap.get(b) || b}</strong>
+                  </li>
+                )
+              })}
             </ul>
           )
         }
       }
 
       if (activityType === 'scenario-challenge') {
-        // FIX: P1-004 — real payload shape is decisions[].options[], and the
-        // real correct-answer shape is optimalPath[].{decisionId,optionId}
-        // (verified against live data), not a flat options[]/correctOptionId.
         const decisions = payload.decisions || []
-        const optimalPath = correctAnswer.optimalPath || []
+        const optimalPath = correctAnswer.optimalPath || correctAnswer.steps || []
         return (
           <div className="adm-answer-simple">
             {optimalPath.length > 0 ? (
@@ -168,12 +193,72 @@ function OfficialCorrectAnswerView({ question }) {
       }
 
       if (activityType === 'number-logic') {
-        const targetVal = correctAnswer.targetValue ?? correctAnswer.answer ?? correctAnswer.value
+        const targetVal =
+          correctAnswer.expected ??
+          correctAnswer.targetValue ??
+          correctAnswer.answer ??
+          correctAnswer.value ??
+          (Array.isArray(correctAnswer.accepted) ? correctAnswer.accepted.join(' / ') : undefined)
         return (
           <div className="adm-answer-simple">
-            Numeric Solution: <strong>{String(targetVal)}</strong>
+            Numeric Solution: <strong>{String(targetVal ?? 'See JSON')}</strong>
           </div>
         )
+      }
+
+      if (activityType === 'find-word') {
+        const words = correctAnswer.words || correctAnswer.placements || []
+        if (words.length > 0) {
+          return (
+            <ul className="adm-answer-list">
+              {words.map((w, idx) => (
+                <li key={w.id ?? w.wordId ?? idx}>
+                  <strong className="adm-answer-item">{w.word || w.wordId}</strong>{' '}
+                  <span className="adm-answer-target">
+                    (row {w.start?.row ?? w.startRow}, col {w.start?.col ?? w.startCol} → row {w.end?.row ?? w.endRow}, col {w.end?.col ?? w.endCol})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      }
+
+      if (activityType === 'diagram-label') {
+        const placements = correctAnswer.placements || []
+        const labelMapById = new Map((payload.labels || []).map((l) => [l.id, l.text]))
+        const hotspots = payload.hotspots || []
+        if (placements.length > 0) {
+          return (
+            <ul className="adm-answer-list">
+              {placements.map((p, idx) => {
+                const hsIdx = hotspots.findIndex((h) => h.id === p.hotspotId)
+                return (
+                  <li key={p.hotspotId ?? idx}>
+                    <strong className="adm-answer-item">Pin {hsIdx >= 0 ? hsIdx + 1 : p.hotspotId}</strong>
+                    <span className="adm-answer-arrow"> ➔ </span>
+                    <span className="adm-answer-target">{labelMapById.get(p.labelId) || p.labelId}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )
+        }
+      }
+
+      if (activityType === 'equation-balance') {
+        const coeffs = correctAnswer.coefficients || []
+        const coeffById = new Map(coeffs.map((c) => [c.termId, c.value]))
+        const terms = payload.terms || []
+        if (terms.length > 0 && coeffs.length > 0) {
+          const left = terms.filter((t) => t.side === 'left').map((t) => `${coeffById.get(t.id) ?? 1} ${t.formula}`).join(' + ')
+          const right = terms.filter((t) => t.side === 'right').map((t) => `${coeffById.get(t.id) ?? 1} ${t.formula}`).join(' + ')
+          return (
+            <div className="adm-answer-simple">
+              Balanced Equation: <strong>{left} {payload.mode === 'algebra' ? '=' : '➔'} {right}</strong>
+            </div>
+          )
+        }
       }
     } catch {
       // Fall through to JSON rendering
@@ -200,18 +285,18 @@ export default function AdminActivityPreviewModal({ question, onClose }) {
       const engine = getClientEngine()
       const renderDescriptor = engine.has(question.activityType)
         ? engine.render(question.activityType, {
-          question: {
+            question: {
+              prompt: question.prompt || '',
+              instructions: question.instructions || '',
+              payload: question.payload || {},
+            },
+          })
+        : {
+            activityType: question.activityType,
             prompt: question.prompt || '',
             instructions: question.instructions || '',
             payload: question.payload || {},
-          },
-        })
-        : {
-          activityType: question.activityType,
-          prompt: question.prompt || '',
-          instructions: question.instructions || '',
-          payload: question.payload || {},
-        }
+          }
 
       return {
         activityType: question.activityType,

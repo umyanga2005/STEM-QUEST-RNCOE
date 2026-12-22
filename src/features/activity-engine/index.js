@@ -14,6 +14,8 @@ import { registerOrdering } from './plugins/ordering/plugin.js'
 import { registerSorting } from './plugins/sorting/plugin.js'
 import { registerFillComplete } from './plugins/fill-complete/plugin.js'
 import { registerFindWord } from './plugins/find-word/plugin.js'
+import { registerDiagramLabel } from './plugins/diagram-label/plugin.js'
+import { registerEquationBalance } from './plugins/equation-balance/plugin.js'
 import { registerPattern } from './plugins/pattern/plugin.js'
 import { registerMemory } from './plugins/memory/plugin.js'
 import { registerScenarioChallenge } from './plugins/scenario-challenge/plugin.js'
@@ -35,7 +37,7 @@ export function createClientActivityEngine() {
 /**
  * Creates a client-mode engine with every activity plugin registered.
  * Used by authoring tooling (Admin Question Builder) so `has`, payload
- * validation and `render` work for all ten activity types. All plugin modules
+ * validation and `render` work for all twelve activity types. All plugin modules
  * are client-safe: correct-answer schemas stay server-only.
  */
 export function createDefaultClientActivityEngine() {
@@ -46,6 +48,8 @@ export function createDefaultClientActivityEngine() {
   registerSorting(engine)
   registerFillComplete(engine)
   registerFindWord(engine)
+  registerDiagramLabel(engine)
+  registerEquationBalance(engine)
   registerPattern(engine)
   registerMemory(engine)
   registerScenarioChallenge(engine)

@@ -27,7 +27,7 @@ export class QuestionApiError extends Error {
 }
 
 export function tokenFor() {
-  return adminSessionStorage.read() ?? 'demo-admin-token'
+  return adminSessionStorage.read()
 }
 
 async function request(path, { method = 'GET', token, body } = {}) {
@@ -37,6 +37,7 @@ async function request(path, { method = 'GET', token, body } = {}) {
   const resp = await fetch(`${BASE}${path}`, {
     method,
     headers,
+    credentials: 'include',
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
   const parsed = await resp.json().catch(() => null)
@@ -50,7 +51,12 @@ async function request(path, { method = 'GET', token, body } = {}) {
 async function requestMultipart(path, { method = 'GET', token, form } = {}) {
   const headers = {}
   if (token) headers['authorization'] = `Bearer ${token}`
-  const resp = await fetch(`${BASE}${path}`, { method, headers, body: form })
+  const resp = await fetch(`${BASE}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    body: form,
+  })
   const parsed = await resp.json().catch(() => null)
   if (!resp.ok) {
     throw new QuestionApiError(resp.status, parsed?.error)
@@ -70,7 +76,7 @@ export const questionApiClient = Object.freeze({
     if (limit != null) params.set('limit', limit) // FIX: P1-003
     if (offset != null) params.set('offset', offset) // FIX: P1-003
     const qs = params.toString()
-    return request(qs ? `/?${qs}` : '', { token })
+    return request(qs ? `?${qs}` : '', { token })
   },
   /** `{ question }` — full row incl. correctAnswer (editor-only). */
   getById(token, id) {
@@ -91,6 +97,10 @@ export const questionApiClient = Object.freeze({
   /** `{ streams, activityTypes }` — catalogue options for the editor. */
   catalogue(token) {
     return request('/catalogue', { token })
+  },
+  /** `{ total, byStatus, buckets, lowPoolGroups }` — aggregated pool health stats. */
+  health(token) {
+    return request('/health', { token })
   },
   /** `{ media: { ref } }` — uploads an image to the private question-media bucket. */
   uploadMedia(token, file) {

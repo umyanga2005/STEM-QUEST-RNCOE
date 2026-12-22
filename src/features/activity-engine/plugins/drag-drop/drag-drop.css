@@ -218,13 +218,35 @@
 }
 
 .drag-drop-zone-head {
+  padding: 0.35rem 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.drag-drop-zone-target {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.7rem 1rem;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drag-drop-zone-target:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(79, 139, 255, 0.55);
+}
+
+.drag-drop-zone-target:disabled {
+  cursor: not-allowed;
 }
 
 .drag-drop-zone-label {
@@ -270,13 +292,27 @@
 }
 
 .drag-drop-zone-empty {
-  color: rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
   text-align: center;
-  width: 100%;
-  pointer-events: none;
+  cursor: pointer;
+  pointer-events: auto;
   letter-spacing: 0.03em;
+}
+
+.drag-drop-zone-empty:disabled {
+  cursor: not-allowed;
 }
 
 /* ── Floating Ghost ──────────────────────────────────────── */
@@ -432,5 +468,32 @@
   .drag-drop-item.is-selected {
     transition: none;
     animation: none;
+  }
+}
+
+.drag-drop-zone-drop.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .drag-drop-tray {
+    padding: 0.75rem;
+  }
+
+  .drag-drop-item {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  .drag-drop-controls {
+    gap: 0.5rem;
+  }
+
+  .drag-drop-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
   }
 }

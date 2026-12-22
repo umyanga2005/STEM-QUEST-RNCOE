@@ -28,7 +28,7 @@ function StatusPill({ status }) {
 }
 
 function ActivityType({ activityType }) {
-  const label = activityType.replace(/-/g, ' ')
+  const label = String(activityType ?? 'unknown').replace(/-/g, ' ')
   return <span className="aq-type" title={label}>{label}</span> // FIX: P2-006 — title tooltip keeps full label when badge truncates
 }
 
@@ -69,7 +69,7 @@ export default function QuestionList({ onDeleted, onRetry }) {
     const active = Object.fromEntries(Object.entries(filters).filter(([, v]) => v))
     return { ...active, limit: PAGE_SIZE, offset: page * PAGE_SIZE }
   }, [filters, page])
-  const { data, isLoading, isError, refetch } = useQuestionList(queryFilters)
+  const { data, isLoading, isError, error, refetch } = useQuestionList(queryFilters)
   const deleteMutation = useDeleteQuestion()
   const versionMutation = useCreateQuestionVersion()
   const [versionError, setVersionError] = useState(null)
@@ -172,7 +172,10 @@ export default function QuestionList({ onDeleted, onRetry }) {
   if (isError) {
     return (
       <div className="aq-error" role="alert">
-        <p>We couldn’t load the question catalogue.</p>
+        <div>
+          <p>We couldn’t load the question catalogue.</p>
+          {error?.message ? <p className="aq-note" style={{ marginTop: '0.25rem' }}>{error.message}</p> : null}
+        </div>
         <button type="button" className="aq-btn" onClick={onRetry ?? (() => refetch())}>
           Try again
         </button>

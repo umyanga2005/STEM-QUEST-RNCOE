@@ -61,7 +61,7 @@ test('client sends the admin access token as a Bearer header on every call', asy
     await questionApiClient.update(TOKEN, 1, { prompt: 'y' })
     await questionApiClient.remove(TOKEN, 1)
 
-    assert.equal(calls[0].url, '/api/admin/questions/?status=draft&q=cell')
+    assert.equal(calls[0].url, '/api/admin/questions?status=draft&q=cell')
     assert.equal(calls[0].init.headers.authorization, `Bearer ${TOKEN}`)
     assert.equal(calls[1].url, '/api/admin/questions/1')
     assert.equal(calls[2].url, '/api/admin/questions/catalogue')

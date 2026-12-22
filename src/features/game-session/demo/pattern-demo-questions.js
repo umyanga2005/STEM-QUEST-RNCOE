@@ -45,9 +45,39 @@ function patternQuestion(id, { prompt, instructions, payload, correctAnswer, hin
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoPatternQuestions() {
-  return []
+  return [
+    patternQuestion(501, {
+      prompt: 'Choose the next shape in the alternating pattern.',
+      instructions: 'Select the shape that continues circle, square, circle, square.',
+      payload: grade6to7Payload,
+      correctAnswer: {
+        type: 'candidate',
+        rule: 'The two shapes alternate: circle, then square.',
+        acceptableIds: ['c1'],
+      },
+      hints: [{ level: 1, text: 'Notice the pair repeating every two steps.' }],
+    }),
+    patternQuestion(502, {
+      prompt: 'Find the hidden number at the end of the square-number sequence.',
+      instructions: 'Determine the missing third term of 1, 4, ?.',
+      payload: grade9to11Payload,
+      correctAnswer: {
+        type: 'numeric',
+        value: 9,
+        tolerance: 0,
+        rule: 'The n-th term is n squared (1^2, 2^2, 3^2).',
+      },
+      hints: [{ level: 1, text: 'Square the step position: 1×1, 2×2, 3×3.' }],
+    }),
+    patternQuestion(503, {
+      prompt: 'Construct the next even number in the sequence.',
+      instructions: 'Pick the candidate that continues 2, 4, 6.',
+      payload: minimalPayload,
+      correctAnswer: validCorrectAnswer,
+      hints: [{ level: 1, text: 'Each term increases by 2.' }],
+    }),
+  ]
 }
 
 export default { demoPatternQuestions }

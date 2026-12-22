@@ -40,9 +40,30 @@ function matchingQuestion(id, { prompt, instructions, payload, correctAnswer, hi
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoMatchingQuestions() {
-  return []
+  return [
+    matchingQuestion(101, {
+      prompt: 'Match each human organ to its primary function.',
+      instructions: 'Select an item on the left, then tap its partner on the right.',
+      payload: grade6to7Payload,
+      correctAnswer: grade6to7Answer,
+      hints: [{ level: 1, text: 'Think about circulation, breathing, and filtration.' }],
+    }),
+    matchingQuestion(102, {
+      prompt: 'Match each physics equation to its law or definition.',
+      instructions: 'One option on the right is a distractor.',
+      payload: grade9to11Payload,
+      correctAnswer: grade9to11Answer,
+      hints: [{ level: 1, text: 'v = d / t defines average speed.' }],
+    }),
+    matchingQuestion(103, {
+      prompt: 'Match each chemical formula to its common name.',
+      instructions: 'Pair each formula with its substance name.',
+      payload: minimalPayload,
+      correctAnswer: { pairs: [{ leftId: 'l1', rightId: 'r1' }, { leftId: 'l2', rightId: 'r2' }] },
+      hints: [{ level: 1, text: 'H2O contains two hydrogen atoms and one oxygen atom.' }],
+    }),
+  ]
 }
 
 export default { demoMatchingQuestions }

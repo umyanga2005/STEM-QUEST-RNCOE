@@ -50,7 +50,11 @@ export function seedQuestionStore(
 
 function matchesFilters(row, f) {
   if (f.streamId != null && row.stream_id !== f.streamId) return false
-  if (f.levelId != null && row.level_id !== f.levelId) return false
+  if (Array.isArray(f.levelIds)) {
+    if (!f.levelIds.includes(row.level_id)) return false
+  } else if (f.levelId != null && row.level_id !== f.levelId) {
+    return false
+  }
   if (f.activityTypeId != null && row.activity_type_id !== f.activityTypeId) return false
   if (f.status != null && row.status !== f.status) return false
   if (f.query) {
@@ -104,6 +108,27 @@ export class MemoryQuestionRepository {
   async isMediaRefInUse(ref) {
     return this.store.questions.some((row) => collectMediaRefs(row.payload).includes(ref))
   }
+
+  async healthSummary() {
+    return {
+      streams: this.store.streams.map((s) => ({
+        id: s.id,
+        slug: s.slug,
+        name: s.name,
+        display_order: s.display_order ?? s.id,
+      })),
+      levels: this.store.levels.map((l) => ({
+        id: l.id,
+        stream_id: l.stream_id,
+        number: l.number,
+      })),
+      rows: this.store.questions.map((q) => ({
+        stream_id: q.stream_id,
+        level_id: q.level_id,
+        status: q.status,
+      })),
+    }
+  }
 }
 
 export class MemoryQuestionCatalogueRepository {
@@ -119,6 +144,14 @@ export class MemoryQuestionCatalogueRepository {
   async findLevelByNumber(streamId, number) {
     const row = this.store.levels.find((l) => l.stream_id === streamId && l.number === number)
     return row ? { id: row.id, number: row.number } : null
+  }
+
+  async findLevelsByNumber(number) {
+    const n = Number(number)
+    if (!Number.isFinite(n)) return []
+    return this.store.levels
+      .filter((l) => l.number === n)
+      .map((l) => ({ id: l.id, stream_id: l.stream_id, number: l.number }))
   }
 
   async findActivityTypeBySlug(slug) {

@@ -7,6 +7,8 @@
  * project.
  */
 
+import { normalizeQuizProfile } from '../quiz-profile.js'
+
 /**
  * @typedef {object} StudentMemoryStore
  * @property {object[]} schools
@@ -84,6 +86,7 @@ class MemoryStudentRepository {
       profilePhotoPath: null,
       status: 'active',
       isArchived: false,
+      quizProfile: normalizeQuizProfile(row.quizProfile),
     }
     this.store.students.push(student)
     return student
@@ -102,6 +105,13 @@ class MemoryStudentRepository {
     if (patch.fullName !== undefined) student.fullName = patch.fullName
     if (patch.schoolId !== undefined) student.schoolId = patch.schoolId
     if (patch.grade !== undefined) student.grade = patch.grade
+    return student
+  }
+
+  async updateQuizProfile(id, quizProfile) {
+    const student = this.store.students.find((s) => s.id === id)
+    if (!student) return null
+    student.quizProfile = normalizeQuizProfile(quizProfile)
     return student
   }
 }

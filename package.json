@@ -1,7 +1,7 @@
 {
   "name": "stem-quest",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
@@ -9,6 +9,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "start": "node server.js",
     "api": "node src/features/game-session/api/dev-server.js",
     "api:production": "node --env-file=.env src/features/game-session/api/production-server.js",
     "smoke:production": "node --env-file=.env scripts/smoke-production.mjs",

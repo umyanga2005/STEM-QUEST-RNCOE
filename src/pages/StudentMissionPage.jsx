@@ -154,6 +154,7 @@ function LevelMap({ levels, onChooseLevel, streamColor }) {
               type="button"
               className={`sm-map-node ${stateClass}`}
               disabled={isLocked}
+              aria-disabled={isLocked ? 'true' : undefined}
               onClick={() => onChooseLevel(level)}
               aria-label={`Level ${level.number}: ${level.name} — ${isLocked ? 'Locked' : STATUS_LABEL[level.status] || 'Available'}`}
               style={{ left: x, top: y, '--accent': accentColor }}
@@ -479,7 +480,7 @@ export function StreamPicker({ reduceMotion, selection, onSelectStream }) {
               aria-label={`${stream.name} — ${stream.unlockedCount} of ${stream.levelCount} levels open`}
             >
               <div className="sm-stream__band" />
-              {assets.loop ? (
+              {assets.loop && !reduceMotion ? (
                 <video
                   className="sm-stream__video-bg"
                   src={assets.loop}

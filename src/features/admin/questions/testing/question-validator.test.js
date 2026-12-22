@@ -20,7 +20,7 @@ function makeValidator() {
   return createQuestionValidator()
 }
 
-test('validator registers every DB activity type (10 plugins)', () => {
+test('validator registers every DB activity type (12 plugins)', () => {
   const v = makeValidator()
   assert.deepEqual(v.engine.list().map((p) => p.type).sort(), [...QUESTION_ACTIVITY_TYPES].sort())
 })

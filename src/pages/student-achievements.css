@@ -2,7 +2,7 @@
 
 .ac-page {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -68,6 +68,7 @@
 .ac-back {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   padding: 0.5rem 1rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
@@ -349,7 +350,7 @@
 }
 
 .ac-button--small {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.5rem 1.1rem;
   font-size: 0.88rem;
 }
@@ -376,7 +377,13 @@
 }
 
 @media (max-width: 640px) {
+  .ac-page {
+    padding-bottom: 5.5rem;
+  }
   .ac-card {
-    padding: 1.25rem;
+    padding: 1.1rem;
+  }
+  .ac-verify__row .ac-button {
+    width: 100%;
   }
 }

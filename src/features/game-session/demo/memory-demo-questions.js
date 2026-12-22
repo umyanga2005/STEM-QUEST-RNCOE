@@ -41,9 +41,40 @@ function memoryQuestion(id, { prompt, instructions, payload, correctAnswer, hint
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoMemoryQuestions() {
-  return []
+  return [
+    memoryQuestion(601, {
+      prompt: 'Memorize each animal and its diet group, then match pairs.',
+      instructions: 'Flip matching pairs during the recall phase.',
+      payload: grade6to7Payload,
+      correctAnswer: {
+        groups: [
+          { groupId: 'g1', cardIds: ['c1', 'c2'] },
+          { groupId: 'g2', cardIds: ['c3', 'c4'] },
+        ],
+      },
+      hints: [{ level: 1, text: 'Lions eat meat (carnivore); rabbits eat plants (herbivore).' }],
+    }),
+    memoryQuestion(602, {
+      prompt: 'Match each algebra expression to its equivalent expanded or solved form.',
+      instructions: 'Remember where equivalent expressions sit before pairing them.',
+      payload: grade9to11Payload,
+      correctAnswer: validCorrectAnswer,
+      hints: [{ level: 1, text: 'Factor out common numbers like 2(x + 2) = 2x + 4.' }],
+    }),
+    memoryQuestion(603, {
+      prompt: 'Match each chemical formula with its common name.',
+      instructions: 'Study the four cards, then pair formulas with names.',
+      payload: minimalPayload,
+      correctAnswer: {
+        groups: [
+          { groupId: 'g1', cardIds: ['c1', 'c2'] },
+          { groupId: 'g2', cardIds: ['c3', 'c4'] },
+        ],
+      },
+      hints: [{ level: 1, text: 'CO2 is carbon dioxide.' }],
+    }),
+  ]
 }
 
 export default { demoMemoryQuestions }

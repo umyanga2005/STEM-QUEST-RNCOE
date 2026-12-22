@@ -81,7 +81,7 @@ async function readMediaFile(c) {
  * @returns {import('hono').Hono}
  */
 export function createAdminQuestionsApi({ questionService, mediaService = null }) {
-  const app = new Hono()
+  const app = new Hono({ strict: false })
 
   app.get('/', async (c) => {
     const { questions, total, limit, offset } = await questionService.list(parseQuery(c))
@@ -91,6 +91,11 @@ export function createAdminQuestionsApi({ questionService, mediaService = null }
   app.get('/catalogue', async (c) => {
     const { streams, activityTypes } = await questionService.catalogue()
     return c.json({ streams, activityTypes })
+  })
+
+  app.get('/health', async (c) => {
+    const health = await questionService.health()
+    return c.json(health)
   })
 
   // -- review queue (Task 5.13) ----------------------------------------------

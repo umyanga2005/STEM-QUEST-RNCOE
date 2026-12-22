@@ -1,5 +1,180 @@
-import { src } from "./helpers.mjs"
+/**
+ * Content Bank — Engineering, Level 5 (v2.0.0 RNCOE Exhibition Edition).
+ */
+import { src, dragDrop, matching, ordering, sorting, fillComplete, numberLogic, scenario } from './helpers.mjs'
 
-const S = { level: 5, ...src("engineering") }
+const S = { level: 5, ...src('engineering') }
 
-export default []
+export default [
+  dragDrop({
+    items: [
+      { id: 'i1', label: 'Triangle truss' },
+      { id: 'i2', label: 'Suspension cable' },
+      { id: 'i3', label: 'Arch keystone' },
+      { id: 'i4', label: 'Concrete pillar' },
+    ],
+    zones: [
+      { id: 'z1', label: 'Resists deformation via rigid geometry' },
+      { id: 'z2', label: 'Carries loads primarily in tension' },
+      { id: 'z3', label: 'Transfers load outward in compression' },
+      { id: 'z4', label: 'Supports heavy vertical compression' },
+    ],
+    mappings: [
+      { itemId: 'i1', zoneId: 'z1' },
+      { itemId: 'i2', zoneId: 'z2' },
+      { itemId: 'i3', zoneId: 'z3' },
+      { itemId: 'i4', zoneId: 'z4' },
+    ],
+    prompt: 'Map each structural element to how it carries mechanical load.',
+    explanation: 'Triangles distribute forces rigidly, cables operate in tension, and arches/pillars excel in compression.',
+    objective: 'Analyze tension and compression in civil structures.',
+    topic: 'structures',
+    subtopic: 'bridges-loads',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Steel cables stretch under tension rather than pushing.' }],
+    ...S,
+  }),
+
+  matching({
+    leftItems: [
+      { id: 'l1', text: 'Diode' },
+      { id: 'l2', text: 'Transistor' },
+      { id: 'l3', text: 'Transformer' },
+      { id: 'l4', text: 'Thermistor' },
+    ],
+    rightItems: [
+      { id: 'r1', text: 'Allows current in one direction only' },
+      { id: 'r2', text: 'Switches or amplifies electrical signals' },
+      { id: 'r3', text: 'Steps AC voltage up or down' },
+      { id: 'r4', text: 'Changes resistance with temperature' },
+    ],
+    pairs: [
+      { leftId: 'l1', rightId: 'r1' },
+      { leftId: 'l2', rightId: 'r2' },
+      { leftId: 'l3', rightId: 'r3' },
+      { leftId: 'l4', rightId: 'r4' },
+    ],
+    prompt: 'Pair each electronic component with its circuit behavior.',
+    explanation: 'Diodes act as one-way valves, transistors switch/amplify, transformers adjust AC voltage, and thermistors sense temperature.',
+    objective: 'Match active and sensing components to functions.',
+    topic: 'electronics-circuits',
+    subtopic: 'components',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Think "thermal" for thermistor.' }],
+    ...S,
+  }),
+
+  ordering({
+    items: [
+      { id: 'o1', label: 'Define constraints & user requirements' },
+      { id: 'o2', label: 'Brainstorm & sketch candidate designs' },
+      { id: 'o3', label: 'Build a working prototype' },
+      { id: 'o4', label: 'Test, measure & iterate improvements' },
+    ],
+    order: ['o1', 'o2', 'o3', 'o4'],
+    prompt: 'Arrange the Engineering Design Process stages in the right sequence.',
+    explanation: 'Engineers define constraints first, sketch solutions, build a prototype, and test to iterate.',
+    objective: 'Sequence the iterative engineering design cycle.',
+    topic: 'design-process',
+    subtopic: 'prototyping',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Requirements come before sketching or building.' }],
+    ...S,
+  }),
+
+  sorting({
+    items: [
+      { id: 'i1', label: 'Solar photovoltaic array' },
+      { id: 'i2', label: 'Diesel backup generator' },
+      { id: 'i3', label: 'Micro-hydro turbine' },
+      { id: 'i4', label: 'Coal-fired boiler' },
+      { id: 'i5', label: 'Wind rotor' },
+    ],
+    categories: [
+      { id: 'c_clean', label: 'Low-Carbon Renewable' },
+      { id: 'c_fossil', label: 'Fossil Fuel Combustion' },
+    ],
+    assignments: [
+      { itemId: 'i1', categoryId: 'c_clean' },
+      { itemId: 'i2', categoryId: 'c_fossil' },
+      { itemId: 'i3', categoryId: 'c_clean' },
+      { itemId: 'i4', categoryId: 'c_fossil' },
+      { itemId: 'i5', categoryId: 'c_clean' },
+    ],
+    prompt: 'Sort each power engineering system into Low-Carbon Renewable or Fossil Fuel Combustion.',
+    explanation: 'Solar PV, wind rotors, and micro-hydro harvest natural flows cleanly, whereas coal and diesel burn hydrocarbons.',
+    objective: 'Classify sustainable vs fossil power systems.',
+    topic: 'energy-systems',
+    subtopic: 'renewables',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Fossil fuels must be burned to release heat.' }],
+    ...S,
+  }),
+
+  numberLogic({
+    problem: 'A gear train drives a 45-tooth output gear using a 15-tooth input gear turning at 120 RPM. How fast does the output gear spin in RPM?',
+    answerFormat: 'integer',
+    answer: { type: 'exact', value: 40 },
+    prompt: 'A 15-tooth gear at 120 RPM drives a 45-tooth gear. What is the output speed (RPM)?',
+    explanation: 'Gear ratio = 45 ÷ 15 = 3:1 reduction, so output RPM = 120 ÷ 3 = 40 RPM.',
+    objective: 'Calculate rotational speed across a gear reduction.',
+    topic: 'mechanisms-machines',
+    subtopic: 'gears',
+    difficulty: 4,
+    gradeMin: 9,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'A larger driven gear rotates slower by the tooth ratio 45/15.' }],
+    ...S,
+  }),
+
+  fillComplete({
+    template: 'In robotics, a ___ loop compares sensor feedback against a target setpoint to correct errors.',
+    blanks: [{ id: 'b1', type: 'text', label: 'control term', maxLength: 12 }],
+    answers: [{ blankId: 'b1', type: 'text', accepted: ['closed', 'feedback', 'pid'] }],
+    prompt: 'Name the control loop type that continuously uses sensor feedback to stay on target.',
+    explanation: 'Closed-loop (feedback / PID) control continuously measures error between desired setpoint and sensor reading.',
+    objective: 'Understand feedback control in robotics.',
+    topic: 'robotics',
+    subtopic: 'control-systems',
+    difficulty: 4,
+    gradeMin: 9,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'Opposite of an "open" loop — it is called a ____ loop.' }],
+    ...S,
+  }),
+
+  scenario({
+    scenarioText: 'Your exhibition solar-powered rover stalls whenever it climbs a 20° ramp, even though its drive motors spin fast on flat tiles.',
+    entryDecision: 'd1',
+    decisions: [
+      {
+        id: 'd1',
+        text: 'Which mechanical adjustment gives the wheels more climbing torque without overheating the motors?',
+        options: [
+          { id: 'opt_gear', text: 'Increase gear reduction ratio (higher torque, lower top speed)', nextDecision: null, outcomeText: 'Increasing gear reduction multiplies torque at the wheels so the rover climbs smoothly.' },
+          { id: 'opt_weight', text: 'Add extra steel bricks on top of the chassis', nextDecision: null, outcomeText: 'Extra mass increases gravity resistance on the slope and worsens stalling.' },
+          { id: 'opt_smaller_panel', text: 'Cover half of the solar panel with tape', nextDecision: null, outcomeText: 'Reducing power input lowers available electrical drive power.' },
+        ],
+      },
+    ],
+    optimalPath: [{ decisionId: 'd1', optionId: 'opt_gear' }],
+    prompt: 'Choose the mechanical engineering fix to climb the steep exhibition ramp.',
+    explanation: 'Gear reduction trades surplus wheel speed for the higher torque needed to overcome gravity on an incline.',
+    objective: 'Apply torque vs speed trade-offs in drivetrain engineering.',
+    topic: 'mechanisms-machines',
+    subtopic: 'gears',
+    difficulty: 3,
+    gradeMin: 8,
+    gradeMax: 11,
+    hints: [{ level: 1, text: 'To climb hills, trade excess speed for torque.' }],
+    ...S,
+  }),
+]

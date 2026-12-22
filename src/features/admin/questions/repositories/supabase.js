@@ -19,10 +19,23 @@ export class SupabaseQuestionRepository {
 
   // FIX: P1-003 — was hardcoded limit=200 with no offset/total, so only the
   // first 200 of 1001 questions were ever reachable.
-  async list({ streamId = null, levelId = null, activityTypeId = null, status = null, query = null, limit = 50, offset = 0 } = {}) {
+  async list({
+    streamId = null,
+    levelId = null,
+    levelIds = null,
+    activityTypeId = null,
+    status = null,
+    query = null,
+    limit = 50,
+    offset = 0,
+  } = {}) {
+    if (Array.isArray(levelIds) && levelIds.length === 0) {
+      return { data: [], total: 0 }
+    }
     let q = this.client.from('questions').select(QUESTION_SELECT, { count: 'exact' })
     if (streamId != null) q = q.eq('stream_id', streamId)
-    if (levelId != null) q = q.eq('level_id', levelId)
+    if (Array.isArray(levelIds)) q = q.in('level_id', levelIds)
+    else if (levelId != null) q = q.eq('level_id', levelId)
     if (activityTypeId != null) q = q.eq('activity_type_id', activityTypeId)
     if (status != null) q = q.eq('status', status)
     if (query) q = q.ilike('prompt', `%${query}%`)
@@ -76,6 +89,28 @@ export class SupabaseQuestionRepository {
     const { data, error } = await this.client.from('questions').select('payload')
     if (error) throw new Error(`questions media-ref scan failed: ${error.message}`)
     return (data ?? []).some((row) => collectMediaRefs(row.payload).includes(ref))
+  }
+
+  async healthSummary() {
+    const [{ data: streams, error: sErr }, { data: levels, error: lErr }] = await Promise.all([
+      this.client.from('streams').select('id, slug, name, display_order').order('display_order', { ascending: true }),
+      this.client.from('levels').select('id, stream_id, number').order('number', { ascending: true }),
+    ])
+    if (sErr) throw new Error(`questions health streams failed: ${sErr.message}`)
+    if (lErr) throw new Error(`questions health levels failed: ${lErr.message}`)
+
+    const rows = []
+    const pageSize = 1000
+    for (let offset = 0; offset < 20000; offset += pageSize) {
+      const { data, error } = await this.client
+        .from('questions')
+        .select('stream_id, level_id, status')
+        .range(offset, offset + pageSize - 1)
+      if (error) throw new Error(`questions health failed: ${error.message}`)
+      if (Array.isArray(data) && data.length > 0) rows.push(...data)
+      if (!data || data.length < pageSize) break
+    }
+    return { streams: streams ?? [], levels: levels ?? [], rows }
   }
 }
 
@@ -131,6 +166,17 @@ export class SupabaseQuestionCatalogueRepository {
       .maybeSingle()
     if (error) throw new Error(`levels findLevelByNumber failed: ${error.message}`)
     return data ?? null
+  }
+
+  async findLevelsByNumber(number) {
+    const n = Number(number)
+    if (!Number.isFinite(n)) return []
+    const { data, error } = await this.client
+      .from('levels')
+      .select('id, stream_id, number')
+      .eq('number', n)
+    if (error) throw new Error(`levels findLevelsByNumber failed: ${error.message}`)
+    return data ?? []
   }
 
   async findActivityTypeBySlug(slug) {

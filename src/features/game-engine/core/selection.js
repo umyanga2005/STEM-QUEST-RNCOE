@@ -61,9 +61,10 @@ export function selectRoundQuestions({
   questionPool = [],
   recentQuestionIds = [],
   count = QUESTIONS_PER_SESSION,
+  allowCrossLevel = false,
 }) {
   const pool = questionPool.filter(
-    (q) => q && q.streamId === streamId && q.levelId === levelId
+    (q) => q && q.streamId === streamId && (allowCrossLevel || q.levelId === levelId)
   )
   if (pool.length < count) {
     throw gameError.insufficientPool(streamId, levelId, pool.length)
@@ -77,14 +78,19 @@ export function selectRoundQuestions({
   /** Excludes recent ids, but falls back to the full group if that would
    * empty it — repeat avoidance never blocks the level (§8). Also excludes
    * questions whose prompt text duplicates one already chosen for this
-   * round (FIX: P3-007), with the same never-block-the-level fallback. */
+   * round (FIX: P3-007), with the same never-block-the-level fallback.
+   * When allowCrossLevel is enabled for sparse pools/accommodations,
+   * prefers questions from the target levelId first. */
   const candidates = (qs) => {
     const nonRecent = qs.filter((q) => !recent.has(q.id))
     const afterRecent = nonRecent.length > 0 ? nonRecent : qs
     const usedPrompts = new Set(chosen.map((q) => q.prompt).filter(Boolean))
     const nonDuplicatePrompt =
       usedPrompts.size > 0 ? afterRecent.filter((q) => !usedPrompts.has(q.prompt)) : afterRecent
-    return nonDuplicatePrompt.length > 0 ? nonDuplicatePrompt : afterRecent
+    const afterPrompt = nonDuplicatePrompt.length > 0 ? nonDuplicatePrompt : afterRecent
+    if (!allowCrossLevel) return afterPrompt
+    const currentLevelOnly = afterPrompt.filter((q) => q.levelId === levelId)
+    return currentLevelOnly.length > 0 ? currentLevelOnly : afterPrompt
   }
 
   // 1) Diversity pass: one per distinct activity type, in shuffled type

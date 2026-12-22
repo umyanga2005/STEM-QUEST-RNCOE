@@ -307,7 +307,14 @@ export function SortingActivity({
                   ))}
                 </ul>
               ) : (
-                <p className="sorting-group-empty">Tap or drag an item here.</p>
+                <button
+                  type="button"
+                  className="sorting-group-empty"
+                  disabled={disabled || submitted}
+                  onClick={() => handlePlace(category.id)}
+                >
+                  Tap or drag an item here.
+                </button>
               )}
             </section>
           )

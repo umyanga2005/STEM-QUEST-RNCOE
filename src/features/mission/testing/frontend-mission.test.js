@@ -234,7 +234,7 @@ test('level step renders five levels, locked levels disabled, statuses labelled'
     assert.match(html, /Science/)
     assert.match(html, /Beginner/)
     assert.match(html, /Hard/)
-    assert.equal((html.match(/class="sm-level"/g) ?? []).length, 5, 'exactly five level rows')
+    assert.equal((html.match(/class="sm-map-node /g) ?? []).length, 5, 'exactly five level nodes')
     assert.ok(html.includes('aria-disabled="true"'), 'locked levels announce disabled')
     assert.ok(html.includes('disabled=""'), 'locked levels are actually disabled')
     assert.match(html, /Locked/)
@@ -251,13 +251,13 @@ test('ready step shows the chosen stream and level with a begin action', async (
     const html = renderToStaticMarkup(
       React.createElement(mod.ReadyPanel, { reduceMotion: false, selection: fakeLevelSelection('ready'), onBegin: () => {} })
     )
-    assert.match(html, /Ready to begin/)
+    assert.match(html, /Ready for Launch/)
     assert.match(html, /Science/)
     assert.match(html, /Level 1 · Beginner/)
-    assert.match(html, /Begin the mission/)
-    assert.match(html, /Change level/)
-    assert.match(html, /Change stream/)
-    assert.match(html, /3 · Begin the mission/, 'progress strip reaches the begin step')
+    assert.match(html, /BEGIN MISSION/)
+    assert.match(html, /Change Level/)
+    assert.match(html, /Change Stream/)
+    assert.match(html, /3 · Launch mission/, 'progress strip reaches the launch step')
   } finally {
     await vite.close()
   }

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stem-quest.dev/schemas/activities/diagram-label/correct-answer.schema.json",
+  "$comment": "STEM QUEST Diagram Label correct answer (v2.1). Server-only. One expected labelId per hotspotId.",
+  "type": "object",
+  "required": ["placements"],
+  "properties": {
+    "placements": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["hotspotId", "labelId"],
+        "properties": {
+          "hotspotId": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" },
+          "labelId": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

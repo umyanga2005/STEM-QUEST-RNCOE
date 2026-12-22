@@ -354,3 +354,25 @@
     animation: none; transition: none;
   }
 }
+
+@media (max-width: 640px) {
+  .memory-items-grid,
+  .memory-pool,
+  .memory-deck {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .memory-item-card,
+  .memory-card {
+    min-height: 76px;
+    padding: 0.65rem 0.55rem;
+    font-size: 0.88rem;
+  }
+
+  .memory-submit-button {
+    margin-left: 0;
+    width: 100%;
+    min-height: 48px;
+  }
+}

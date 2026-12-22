@@ -199,6 +199,11 @@ class Builder {
     return this
   }
 
+  gte(col, val) {
+    this.filters.push({ op: 'gte', col, val })
+    return this
+  }
+
   or(str) {
     this.orClauses.push(parseOrClause(str))
     return this
@@ -284,6 +289,8 @@ class Builder {
         return ilikeMatches(String(val ?? ''), String(f.val))
       case 'in':
         return (f.vals ?? []).includes(val)
+      case 'gte':
+        return Number(val) >= Number(f.val)
       default:
         throw new Error(`fake supabase: unsupported filter op "${f.op}"`)
     }

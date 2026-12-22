@@ -41,9 +41,30 @@ function numberLogicQuestion(id, { prompt, instructions, payload, correctAnswer,
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoNumberLogicQuestions() {
-  return []
+  return [
+    numberLogicQuestion(801, {
+      prompt: 'Solve the pizza fraction challenge.',
+      instructions: 'Enter the remaining fraction in simplest form.',
+      payload: grade6to7Payload,
+      correctAnswer: grade6to7Answer,
+      hints: [{ level: 1, text: '6 out of 8 slices remain; divide numerator and denominator by 2.' }],
+    }),
+    numberLogicQuestion(802, {
+      prompt: 'Compute distance covered under constant acceleration.',
+      instructions: 'Complete both parts using d = 0.5 × a × t².',
+      payload: grade9to11Payload,
+      correctAnswer: partialCreditAnswer,
+      hints: [{ level: 1, text: '0.5 × 4 × 9 = 18 metres.' }],
+    }),
+    numberLogicQuestion(803, {
+      prompt: 'Solve the linear equation for x.',
+      instructions: 'Enter an integer value.',
+      payload: minimalPayload,
+      correctAnswer: { type: 'exact', value: 4 },
+      hints: [{ level: 1, text: 'Divide both sides of 3x = 12 by 3.' }],
+    }),
+  ]
 }
 
 export default { demoNumberLogicQuestions }

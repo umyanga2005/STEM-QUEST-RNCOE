@@ -23,4 +23,8 @@ export function useAdminAuth() {
   return ctx
 }
 
-export default { AdminAuthContext, useAdminAuth }
+export function useAdminAuthOptional() {
+  return useContext(AdminAuthContext)
+}
+
+export default { AdminAuthContext, useAdminAuth, useAdminAuthOptional }

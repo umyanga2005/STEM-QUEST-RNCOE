@@ -7,6 +7,8 @@
  * role bypasses RLS by design (D-027); the browser never talks to Supabase.
  */
 
+import { normalizeQuizProfile } from '../quiz-profile.js'
+
 const AVATAR_BUCKET = 'student-avatars'
 const AVATAR_URL_TTL_SECONDS = 3600
 
@@ -31,6 +33,7 @@ export function rowToStudent(row) {
     profilePhotoPath: row.profile_photo_path ?? null,
     status: row.status,
     isArchived: row.is_archived === true,
+    quizProfile: normalizeQuizProfile(row.quiz_profile),
   }
 }
 

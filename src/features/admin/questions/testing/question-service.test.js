@@ -226,8 +226,10 @@ test('catalogue returns stream + activity-type options for the editor', async ()
   const { service } = buildService()
   const { streams, activityTypes } = await service.catalogue()
   assert.equal(streams.length, 4)
-  assert.equal(activityTypes.length, 10)
+  assert.equal(activityTypes.length, 12)
   assert.ok(activityTypes.some((a) => a.slug === 'scenario-challenge'))
+  assert.ok(activityTypes.some((a) => a.slug === 'diagram-label'))
+  assert.ok(activityTypes.some((a) => a.slug === 'equation-balance'))
 })
 
 test('rowToQuestionDto round-trips taxonomy through tags[]', () => {

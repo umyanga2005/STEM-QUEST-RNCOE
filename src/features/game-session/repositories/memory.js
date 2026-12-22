@@ -102,6 +102,17 @@ class MemoryGameSessionRepository {
     )
   }
 
+  async abandonActiveByStudentStream(studentId, streamId) {
+    let count = 0
+    for (const s of this.store.gameSessions) {
+      if (s.studentId === studentId && s.streamId === streamId && s.status === 'active') {
+        s.status = 'abandoned'
+        count += 1
+      }
+    }
+    return count
+  }
+
   async createSession({
     sessionCode,
     studentId,
@@ -215,6 +226,12 @@ class MemorySessionRoundRepository {
     return round
   }
 
+  async markStarted(roundId, startedAt) {
+    const round = this.store.rounds.find((r) => r.id === roundId)
+    if (round) round.startedAt = startedAt
+    return round ?? null
+  }
+
   async appendAnswer({ sessionId, roundId, questionId, attemptNumber, answer, validation, wasCorrect, pointsEarned, timeTakenMs }) {
     const row = {
       id: this.store.answers.length + 1,
@@ -257,6 +274,13 @@ class MemoryStudentRepository {
 
   async findById(id) {
     return this.store.students.find((s) => s.id === id) ?? null
+  }
+
+  async updateQuizProfile(id, quizProfile) {
+    const student = this.store.students.find((s) => s.id === id)
+    if (!student) return null
+    student.quizProfile = quizProfile
+    return student
   }
 }
 

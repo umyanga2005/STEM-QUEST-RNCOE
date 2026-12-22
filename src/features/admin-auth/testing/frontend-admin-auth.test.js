@@ -149,14 +149,18 @@ test('protected shell shows a loading screen while restoring a session', async (
 
 test('dashboard index page welcomes the server-derived admin', async () => {
   const { vite, mod } = await loadModules()
-  const { QueryClient, QueryClientProvider } = await vite.ssrLoadModule('@tanstack/react-query')
+  const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query')
   const queryClient = new QueryClient()
   try {
     const html = renderToStaticMarkup(
       React.createElement(
-        QueryClientProvider,
-        { client: queryClient },
-        React.createElement(mod.provider.default, { controller: fakeController(AUTHENTICATED) }, React.createElement(mod.dashboard.default))
+        MemoryRouter,
+        null,
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(mod.provider.default, { controller: fakeController(AUTHENTICATED) }, React.createElement(mod.dashboard.default))
+        )
       )
     )
     assert.match(html, /Console Admin/)

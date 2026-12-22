@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stem-quest.dev/schemas/activities/equation-balance/payload.schema.json",
+  "$comment": "STEM QUEST Equation Balance payload (v2.1). Student adjusts integer coefficients for left and right terms until both sides balance. Correct coefficients stay server-only.",
+  "type": "object",
+  "required": ["schemaVersion", "mode", "equationTitle", "terms"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "mode": {
+      "enum": ["chemistry", "algebra"],
+      "description": "Display style and balance readout mode (atom ledger vs numeric weight scale)."
+    },
+    "equationTitle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "minCoefficient": { "type": "integer", "minimum": 0, "maximum": 10, "default": 1 },
+    "maxCoefficient": { "type": "integer", "minimum": 2, "maximum": 20, "default": 10 },
+    "terms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["id", "side", "formula"],
+        "properties": {
+          "id": { "$ref": "https://stem-quest.dev/schemas/common/ids.schema.json" },
+          "side": { "enum": ["left", "right"] },
+          "formula": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "unitWeight": { "type": "number" },
+          "atoms": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 50 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "allowRetry": { "type": "boolean", "default": true }
+  },
+  "additionalProperties": false
+}

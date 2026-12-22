@@ -51,6 +51,8 @@ import {
   buildScenarioAnswer,
   makeNumberLogicPart,
   buildNumberLogicAnswer,
+  buildDiagramLabelAnswer,
+  buildEquationBalanceAnswer,
 } from '../visual-editor/model.js'
 import { seedQuestionCatalogue } from '../../admin/questions/testing/fixtures.js'
 import { validateAssignments } from '../../activity-engine/plugins/sorting/plugin.js'
@@ -646,6 +648,56 @@ test('number-logic form renders problem, format and answer-spec sections', async
   }
 })
 
+test('diagram-label model and visual form produce valid draft and render schematic', async () => {
+  const tpl = authorable(buildQuestionTemplate('diagram-label'))
+  const draft = {
+    ...tpl,
+    correctAnswer: buildDiagramLabelAnswer(tpl.payload.hotspots, tpl.payload.labels, []),
+  }
+  assert.equal(draft.correctAnswer.placements.length, 2)
+  assertValid(draft, 'diagram-label template draft')
+
+  const { vite, mod } = await loadComponent('/src/features/admin-questions/visual-editor/diagram-label-form.jsx')
+  try {
+    const html = renderForm(mod.default, draft.payload, draft.correctAnswer)
+    assert.ok(html.includes('Diagram schematic'))
+    assert.ok(html.includes('Hotspot pins'))
+    assert.ok(html.includes('Label bank'))
+    assert.ok(html.includes('Nucleus'))
+  } finally {
+    await vite.close()
+  }
+})
+
+test('equation-balance model and visual form produce valid draft and render terms', async () => {
+  const tpl = authorable(buildQuestionTemplate('equation-balance'))
+  const draft = {
+    ...tpl,
+    correctAnswer: buildEquationBalanceAnswer(
+      tpl.payload.terms,
+      [
+        { termId: 'term_1', value: 2 },
+        { termId: 'term_2', value: 1 },
+        { termId: 'term_3', value: 2 },
+      ],
+      true
+    ),
+  }
+  assert.equal(draft.correctAnswer.coefficients.length, 3)
+  assert.equal(draft.correctAnswer.acceptMultiples, true)
+  assertValid(draft, 'equation-balance template draft')
+
+  const { vite, mod } = await loadComponent('/src/features/admin-questions/visual-editor/equation-balance-form.jsx')
+  try {
+    const html = renderForm(mod.default, draft.payload, draft.correctAnswer)
+    assert.ok(html.includes('Equation settings'))
+    assert.ok(html.includes('Terms &amp; coefficients') || html.includes('Terms & coefficients'))
+    assert.ok(html.includes('Synthesis of Water'))
+  } finally {
+    await vite.close()
+  }
+})
+
 test('disabled forms render controls disabled (published read-only path)', async () => {
   const { vite, mod } = await loadComponent('/src/features/admin-questions/visual-editor/drag-drop-form.jsx')
   try {
@@ -691,11 +743,15 @@ test('editor uses the visual form and no raw JSON for a production type', async 
   }
 })
 
-test('registry exposes visual forms for all ten production activity types', async () => {
+test('registry exposes visual forms for all 12 production activity types', async () => {
   const { vite, mod } = await loadComponent('/src/features/admin-questions/visual-editor/registry.js')
   try {
     const { hasVisualForm } = mod
-    const slugs = ['drag-drop', 'matching', 'ordering', 'sorting', 'fill-complete', 'find-word', 'pattern', 'memory', 'scenario-challenge', 'number-logic']
+    const slugs = [
+      'drag-drop', 'matching', 'ordering', 'sorting', 'fill-complete', 'find-word',
+      'pattern', 'memory', 'scenario-challenge', 'number-logic',
+      'diagram-label', 'equation-balance',
+    ]
     for (const slug of slugs) {
       assert.equal(hasVisualForm(slug), true, `${slug} has a visual form`)
     }
@@ -749,7 +805,11 @@ test('editor keeps raw JSON only for unknown activity types, never for the ten p
 test('editor renders the visual form (no raw JSON) for every production type', async () => {
   const { vite, mod } = await loadComponent('/src/features/admin-questions/components/QuestionEditor.jsx')
   try {
-    const slugs = ['drag-drop', 'matching', 'ordering', 'sorting', 'fill-complete', 'find-word', 'pattern', 'memory', 'scenario-challenge', 'number-logic']
+    const slugs = [
+      'drag-drop', 'matching', 'ordering', 'sorting', 'fill-complete', 'find-word',
+      'pattern', 'memory', 'scenario-challenge', 'number-logic',
+      'diagram-label', 'equation-balance',
+    ]
     for (const slug of slugs) {
       const tpl = buildQuestionTemplate(slug)
       const html = renderEditor(mod, {

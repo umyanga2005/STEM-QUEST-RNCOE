@@ -38,9 +38,30 @@ function fillCompleteQuestion(id, { prompt, instructions, payload, correctAnswer
   }
 }
 
-/** No demo questions seeded — questions are authored in Supabase DB / Admin Question Builder. */
 export function demoFillCompleteQuestions() {
-  return []
+  return [
+    fillCompleteQuestion(401, {
+      prompt: 'Complete the sentence about plant structures.',
+      instructions: 'Type the missing biology terms in each blank.',
+      payload: grade6to7Payload,
+      correctAnswer: grade6to7Answer,
+      hints: [{ level: 1, text: 'Photosynthesis happens mainly in green leaves.' }],
+    }),
+    fillCompleteQuestion(402, {
+      prompt: 'Calculate average speed from distance and time.',
+      instructions: 'Enter the speed in km/h.',
+      payload: grade9to11Payload,
+      correctAnswer: { numeric: [{ blankId: 'b1', value: 50, tolerance: 0 }] },
+      hints: [{ level: 1, text: 'Divide 150 km by 3 hours.' }],
+    }),
+    fillCompleteQuestion(403, {
+      prompt: 'Enter the standard boiling point of water.',
+      instructions: 'Type the temperature in degrees Celsius.',
+      payload: minimalPayload,
+      correctAnswer: { numeric: [{ blankId: 'b1', value: 100, tolerance: 0 }] },
+      hints: [{ level: 1, text: 'Think of the Celsius scale: 0 is freezing, and boiling is a round hundred.' }],
+    }),
+  ]
 }
 
 export default { demoFillCompleteQuestions }

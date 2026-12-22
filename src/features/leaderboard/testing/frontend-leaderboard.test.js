@@ -122,7 +122,7 @@ test('page shows the empty state for a stream with no entries', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     client.setQueryData(['leaderboard', 'all', 'none'], { leaderboards: emptyBoards })
     const html = renderPage(client, mod.default)
-    assert.match(html, /No scores registered yet/)
+    assert.match(html, /No scores logged yet/)
   } finally {
     await vite.close()
     delete globalThis.sessionStorage

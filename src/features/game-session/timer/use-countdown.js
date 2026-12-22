@@ -20,33 +20,63 @@ const WARNING_FRACTION = 0.25
 
 export function useCountdown({ allowedSeconds = 0, running = true, resetKey = null }) {
   const initial = Math.max(0, Number(allowedSeconds) || 0)
-  const [remaining, setRemaining] = useState(initial)
+  const [state, setState] = useState({
+    key: resetKey,
+    total: initial,
+    wasRunning: running,
+    value: initial,
+  })
+
+  // Keep remaining synchronized before passive effects run whenever the round,
+  // allowedSeconds, or running→true transition occurs so `expired` is never
+  // emitted with a stale 0 from a previous/idle phase.
+  if (
+    state.key !== resetKey ||
+    state.total !== initial ||
+    (running && !state.wasRunning)
+  ) {
+    setState({
+      key: resetKey,
+      total: initial,
+      wasRunning: running,
+      value: initial,
+    })
+  }
 
   useEffect(() => {
-    if (!running) return
     const total = Math.max(0, Number(allowedSeconds) || 0)
-    setRemaining(total)
-    if (total <= 0) return
+    setState({ key: resetKey, total, wasRunning: running, value: total })
+    if (!running || total <= 0) return
     const deadline = Date.now() + total * 1000
     const id = setInterval(() => {
-      setRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)))
+      setState({
+        key: resetKey,
+        total,
+        wasRunning: true,
+        value: Math.max(0, Math.ceil((deadline - Date.now()) / 1000)),
+      })
     }, 500)
     return () => clearInterval(id)
   }, [allowedSeconds, running, resetKey])
 
+  const needsReset =
+    state.key !== resetKey || state.total !== initial || (running && !state.wasRunning)
+  const remaining = needsReset ? initial : state.value
   const fraction = initial > 0 ? remaining / initial : 0
   const tone =
-    remaining <= CRITICAL_SECONDS
-      ? 'critical'
-      : remaining <= WARNING_SECONDS || fraction <= WARNING_FRACTION
-        ? 'warning'
-        : 'ok'
+    !running
+      ? 'ok'
+      : remaining <= CRITICAL_SECONDS
+        ? 'critical'
+        : remaining <= WARNING_SECONDS || fraction <= WARNING_FRACTION
+          ? 'warning'
+          : 'ok'
 
   return {
     remaining,
     fraction,
     tone,
-    expired: remaining <= 0,
+    expired: running && initial > 0 && remaining <= 0,
   }
 }
 

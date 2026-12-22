@@ -39,6 +39,10 @@ import { registerSorting, validateAssignments } from '../../../activity-engine/p
 import { registerFillComplete, validateBlankAnswers } from '../../../activity-engine/plugins/fill-complete/plugin.js'
 import { registerFindWord } from '../../../activity-engine/plugins/find-word/plugin.js'
 import { validateFindWordAnswer } from '../../../activity-engine/plugins/find-word/find-word-controller.js'
+import { registerDiagramLabel } from '../../../activity-engine/plugins/diagram-label/plugin.js'
+import { validateDiagramLabelAnswer } from '../../../activity-engine/plugins/diagram-label/diagram-label-controller.js'
+import { registerEquationBalance } from '../../../activity-engine/plugins/equation-balance/plugin.js'
+import { validateEquationBalanceAnswer } from '../../../activity-engine/plugins/equation-balance/equation-balance-controller.js'
 import { registerPattern, validatePatternAnswer } from '../../../activity-engine/plugins/pattern/plugin.js'
 import { registerMemory, validateMemoryAnswer } from '../../../activity-engine/plugins/memory/plugin.js'
 import { registerScenarioChallenge, validateScenarioAnswer } from '../../../activity-engine/plugins/scenario-challenge/plugin.js'
@@ -61,6 +65,8 @@ const CROSS_DOC_RULES = Object.freeze({
   sorting: validateAssignments,
   'fill-complete': validateBlankAnswers,
   'find-word': validateFindWordAnswer,
+  'diagram-label': validateDiagramLabelAnswer,
+  'equation-balance': validateEquationBalanceAnswer,
   pattern: validatePatternAnswer,
   memory: validateMemoryAnswer,
   'scenario-challenge': validateScenarioAnswer,
@@ -117,6 +123,8 @@ export function createQuestionValidator() {
   registerSorting(engine)
   registerFillComplete(engine)
   registerFindWord(engine)
+  registerDiagramLabel(engine)
+  registerEquationBalance(engine)
   registerPattern(engine)
   registerMemory(engine)
   registerScenarioChallenge(engine)

@@ -108,16 +108,19 @@ export function MemoryActivity({
   const groupMax = maxGroupSize(state)
   const placedCount = state.groups.reduce((sum, group) => sum + group.length, 0)
 
-  // Memorize countdown: auto-transition to recall when it reaches zero.
+  // Memorize countdown: single interval per memorize phase; auto-transition at 0.
   useEffect(() => {
     if (!memorizing) return undefined
-    if (secondsLeft <= 0) {
-      setState((prev) => startRecall(prev))
-      setAnnounce('The memory phase is over. Now recall the groups from memory.')
-      return undefined
-    }
-    const id = setInterval(() => setSecondsLeft((value) => value - 1), 1000)
+    const id = setInterval(() => {
+      setSecondsLeft((value) => (value > 0 ? value - 1 : 0))
+    }, 1000)
     return () => clearInterval(id)
+  }, [memorizing])
+
+  useEffect(() => {
+    if (!memorizing || secondsLeft > 0) return
+    setState((prev) => startRecall(prev))
+    setAnnounce('The memory phase is over. Now recall the groups from memory.')
   }, [memorizing, secondsLeft])
 
   function announceText(text) {
@@ -339,8 +342,9 @@ export function MemoryActivity({
                 className="memory-study-button"
                 disabled={disabled || submitted}
                 onClick={handleStudyAgain}
+                title="Review deck again (round clock keeps running)"
               >
-                Study again
+                Study again (timer continues)
               </button>
             ) : null}
             {hints.length > 0 ? (

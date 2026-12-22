@@ -134,16 +134,25 @@ export function buildRoundBreakdown(rounds) {
 }
 
 /**
- * Sums round scores into the session total, clamped to [0, 300].
+ * Sums round scores into the session total, clamped to [0, maxScore].
+ * Defaults to max(300, roundScores.length * 100) unless an explicit maxScore is given.
  * @param {number[]} roundScores
+ * @param {object} [opts]
+ * @param {number} [opts.maxScore]
  * @returns {number}
  */
-export function sumSessionScore(roundScores) {
+export function sumSessionScore(roundScores, { maxScore } = {}) {
   if (!Array.isArray(roundScores) || !roundScores.every((n) => Number.isFinite(n))) {
     throw gameError.invalidInput('roundScores must be an array of finite numbers')
   }
+  const ceiling =
+    maxScore !== undefined && Number.isFinite(maxScore) && maxScore >= 0
+      ? maxScore
+      : roundScores.length > 3
+        ? roundScores.length * MAX_QUESTION_SCORE
+        : MAX_SESSION_SCORE
   const total = roundScores.reduce((sum, n) => sum + Math.max(0, n), 0)
-  return Math.max(0, Math.min(MAX_SESSION_SCORE, total))
+  return Math.max(0, Math.min(ceiling, total))
 }
 
 export const centralScoring = Object.freeze({

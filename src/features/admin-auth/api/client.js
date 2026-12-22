@@ -1,11 +1,9 @@
 /**
- * Admin auth — browser API client (Task 5.9).
+ * Admin auth — browser API client (Task 5.9 + v2.0.0 Built-In Role Logins).
  *
- * Pure fetching against the Hono admin API. The ONLY request the console
- * makes is `GET /api/admin/me` with the Supabase access token; the server
- * validates the token and authorizes against `public.admins`. No Supabase
- * calls here beyond the browser's own sign-in (admin-auth-client). Tokens are
- * sent in the Authorization header, never in URLs.
+ * Talks to `/api/admin/*` with `credentials: 'include'` (so HttpOnly staff
+ * cookies flow automatically) and optional Bearer token when signed in via
+ * Supabase Auth.
  */
 
 const BASE = '/api/admin'
@@ -19,10 +17,16 @@ export class AdminApiError extends Error {
   }
 }
 
-async function request(path, { token } = {}) {
+async function request(path, { method = 'GET', token, body } = {}) {
   const headers = {}
   if (token) headers['authorization'] = `Bearer ${token}`
-  const resp = await fetch(`${BASE}${path}`, { headers })
+  if (body !== undefined) headers['content-type'] = 'application/json'
+  const resp = await fetch(`${BASE}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
   const parsed = await resp.json().catch(() => null)
   if (!resp.ok) {
     throw new AdminApiError(resp.status, parsed?.error)
@@ -31,9 +35,33 @@ async function request(path, { token } = {}) {
 }
 
 export const adminApiClient = Object.freeze({
-  /** Safe admin identity: `{ admin: { id, displayName, role } }`. */
+  getAuthStatus() {
+    return request('/auth/status')
+  },
+  staffSetup(body) {
+    return request('/auth/setup', { method: 'POST', body })
+  },
+  staffLogin(body) {
+    return request('/auth/login', { method: 'POST', body })
+  },
+  staffLogout() {
+    return request('/auth/logout', { method: 'POST', body: {} })
+  },
+  /** Safe admin identity: `{ admin: { id, displayName, role, authMethod? } }`. */
   getMe(token) {
     return request('/me', { token })
+  },
+  listStaff(token) {
+    return request('/staff', { token })
+  },
+  createStaff(token, body) {
+    return request('/staff', { method: 'POST', token, body })
+  },
+  updateStaff(token, id, body) {
+    return request(`/staff/${encodeURIComponent(id)}`, { method: 'PUT', token, body })
+  },
+  deleteStaff(token, id) {
+    return request(`/staff/${encodeURIComponent(id)}`, { method: 'DELETE', token })
   },
 })
 

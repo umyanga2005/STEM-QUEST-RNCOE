@@ -23,6 +23,10 @@ import { demoPatternQuestions } from '../demo/pattern-demo-questions.js'
 import { demoMemoryQuestions } from '../demo/memory-demo-questions.js'
 import { demoScenarioQuestions } from '../demo/scenario-demo-questions.js'
 import { demoNumberLogicQuestions } from '../demo/number-logic-demo-questions.js'
+import { demoFindWordQuestions } from '../demo/find-word-demo-questions.js'
+import { demoDiagramLabelQuestions } from '../demo/diagram-label-demo-questions.js'
+import { demoEquationBalanceQuestions } from '../demo/equation-balance-demo-questions.js'
+import { demoCurriculumQuestions } from '../demo/curriculum-bank.js'
 import GameSessionService from '../service/game-session-service.js'
 import { createStudentApi } from '../../student/api/server.js'
 import { createStudentMemoryRepositories } from '../../student/repositories/memory.js'
@@ -44,11 +48,13 @@ import { AchievementsService } from '../../achievements/service/achievements-ser
 import { createAdminApi } from '../../admin/api/server.js'
 import { createAdminMemoryRepositories, seedAdminStore } from '../../admin/repositories/memory.js'
 import { AdminService } from '../../admin/service/admin-service.js'
+import { StaffAuthService, MemoryStaffStore } from '../../admin/auth/staff-auth-service.js'
+import { AdminConsoleService } from '../../admin/service/admin-console-service.js'
 import { createQuestionMemoryRepositories, seedQuestionStore } from '../../admin/questions/repositories/memory.js'
 import { QuestionService } from '../../admin/questions/service/question-service.js'
 import { createQuestionValidator } from '../../admin/questions/validation/question-validator.js'
 
-export function createDemoApi() {
+export function createDemoApi({ runtimeInfo = null } = {}) {
   const store = createMemoryStore()
   const baseData = demoBaseData()
   seedStoreFromBaseData(store, baseData)
@@ -60,7 +66,11 @@ export function createDemoApi() {
     ...demoPatternQuestions(),
     ...demoMemoryQuestions(),
     ...demoScenarioQuestions(),
-    ...demoNumberLogicQuestions()
+    ...demoNumberLogicQuestions(),
+    ...demoFindWordQuestions(),
+    ...demoDiagramLabelQuestions(),
+    ...demoEquationBalanceQuestions(),
+    ...demoCurriculumQuestions()
   )
   const repos = createMemoryRepositories(store)
   const studentRepos = createStudentMemoryRepositories()
@@ -110,7 +120,7 @@ export function createDemoApi() {
     streamRepository: missionRepos.streamRepository,
   })
   const service = new GameSessionService({ ...repos, leaderboardService, achievementsService })
-  const gameApp = createGameApi({ service })
+  const gameApp = createGameApi({ service, runtimeInfo })
 
   const studentGameApp = createStudentGameApi({ studentService, gameService: service })
 
@@ -132,6 +142,19 @@ export function createDemoApi() {
   seedAdminStore(adminRepos.store, [
     { id: 'u1', display_name: 'Console Admin', role: 'superadmin', is_active: true }
   ])
+  const staffAuthService = new StaffAuthService({
+    store: new MemoryStaffStore(),
+    supabaseAuthAvailable: false,
+  })
+  const consoleService = new AdminConsoleService({
+    mode: 'memory',
+    gameStore: store,
+    studentStore: studentRepos.store,
+    leaderboardStore: leaderboardRepos.store,
+    achievementsStore: achievementsRepos.store,
+    missionStore: missionRepos,
+    runtimeInfo,
+  })
   let supabaseClientForAdmin = null
   if (!supabaseClientForAdmin) {
     supabaseClientForAdmin = {
@@ -145,7 +168,8 @@ export function createDemoApi() {
   }
   const adminService = new AdminService({
     adminRepository: adminRepos.adminRepository,
-    supabaseClient: supabaseClientForAdmin
+    supabaseClient: supabaseClientForAdmin,
+    staffAuthService,
   })
   const questionRepos = createQuestionMemoryRepositories()
   seedQuestionStore(questionRepos.store, {
@@ -174,7 +198,12 @@ export function createDemoApi() {
     adminActionRepository: questionRepos.adminActionRepository,
     mediaRepository: questionRepos.mediaRepository,
   })
-  const adminApp = createAdminApi({ adminService, questionService })
+  const adminApp = createAdminApi({
+    adminService,
+    questionService,
+    staffAuthService,
+    consoleService,
+  })
 
   return {
     app: createStackedApp({ gameApp, studentApp, studentGameApp, missionApp, leaderboardApp, achievementsApp, adminApp }),
@@ -183,6 +212,8 @@ export function createDemoApi() {
     studentService,
     missionService,
     adminService,
+    staffAuthService,
+    consoleService,
     questionService,
   }
 }
@@ -195,7 +226,7 @@ export function createDemoApi() {
  * demo behaves as before for unknown routes.
  */
 export function createStackedApp({ gameApp, studentApp, studentGameApp = null, missionApp = null, leaderboardApp = null, achievementsApp = null, adminApp = null }) {
-  const app = new Hono()
+  const app = new Hono({ strict: false })
   app.get('/', (c) =>
     c.json({ status: 'ok', service: 'STEM QUEST API Server', message: 'STEM QUEST backend API service is operational.' })
   )
@@ -224,7 +255,7 @@ export function handle(app, req, res) {
   const chunks = []
   req.on('data', (c) => chunks.push(c))
   req.on('end', () => {
-    const body = chunks.length ? Buffer.concat(chunks).toString('utf8') : null
+    const body = chunks.length ? Buffer.concat(chunks) : null
     const headers = { ...req.headers }
     const init = { method: req.method, headers }
     if (body) {

@@ -25,6 +25,8 @@ export function AdminAuthProvider({ controller = getAdminAuthController(), child
     () => ({
       ...snapshot,
       signIn: controller.signIn,
+      staffLogin: controller.staffLogin,
+      staffSetup: controller.staffSetup,
       signOut: controller.signOut,
       resetError: controller.resetError,
     }),

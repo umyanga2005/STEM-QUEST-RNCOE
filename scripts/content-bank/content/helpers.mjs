@@ -127,5 +127,5 @@ export { scenario as scenarioChallenge }
 
 export default {
   src, q, dragDrop, matching, ordering, sorting, fillComplete,
-  imageInteraction, pattern, memory, scenario, scenarioChallenge, numberLogic,
+  imageInteraction, pattern, memory, scenario, scenarioChallenge: scenario, numberLogic,
 }
